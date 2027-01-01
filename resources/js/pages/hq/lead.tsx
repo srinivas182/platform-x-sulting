@@ -13,10 +13,11 @@ type Props = {
     tasks: { id: number; body: string; due: string | null }[];
     person: { id: number; name: string; email: string | null; phone: string | null; job: string | null; mayMarket: boolean };
     company: { id: number; name: string; size: string | null; sector: string | null; public: boolean } | null;
+    papers: { href: string; title: string; line: string; state: string; total: number }[] | null;
     timeline: Entry[]; stages: Record<string, string>; kinds: Record<string, string>; owners: Opt[]; services: Opt[];
 };
 
-export default function LeadPage({ lead: l, tasks, person: p, company: c, timeline, stages, kinds, owners, services }: Props) {
+export default function LeadPage({ lead: l, tasks, person: p, company: c, papers, timeline, stages, kinds, owners, services }: Props) {
     const { me } = useShared();
     const edit = !!me?.can.includes('leads.edit');
     const open = !['won', 'lost'].includes(l.stage);
@@ -36,6 +37,7 @@ export default function LeadPage({ lead: l, tasks, person: p, company: c, timeli
                     <section className="panel p-5 sm:p-6" aria-labelledby="story"><h2 id="story" className="mb-5 text-xl">Everything so far</h2><Timeline items={timeline} /></section>
                 </div>
                 <div className="space-y-6">
+                    {papers && <section className="panel p-5 sm:p-6"><h2 className="text-lg">Proposals and invoices</h2>{papers.length > 0 && <ul className="mt-2 divide-y divide-line">{papers.map((x) => <li key={x.href} className="py-3"><Link href={x.href} className="link">{x.title}</Link><p className="text-sm text-muted">{x.line}, {rand(x.total)}. {x.state}</p></li>)}</ul>}{me?.can.includes('proposals.edit') && open && <Button kind="line" className="mt-3 w-full" onClick={() => router.post(`/hq/leads/${l.id}/proposals`)}>Write a proposal</Button>}{me?.can.includes('billing.edit') && <Extra id={l.id} />}</section>}
                     <section className="panel p-5 sm:p-6"><h2 className="text-lg"><Link href={`/hq/clients/people/${p.id}`} className="hover:underline">{p.name}</Link></h2>{p.job && <p className="text-muted">{p.job}</p>}
                         <ul className="mt-3 space-y-1">{p.phone && <li className="flex flex-wrap gap-x-4"><a className="link inline-flex min-h-8 items-center" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`}>{p.phone}</a><a className="link inline-flex min-h-8 items-center" target="_blank" rel="noopener" href={`https://wa.me/${p.phone.replace(/\D/g, '').replace(/^0/, '27')}`}>WhatsApp</a></li>}{p.email && <li><a className="link inline-flex min-h-8 items-center break-all" href={`mailto:${p.email}`}>{p.email}</a></li>}</ul>
                         {c && <div className="mt-4 border-t border-line pt-4"><Link href={`/hq/clients/companies/${c.id}`} className="link">{c.name}</Link><p className="text-sm text-muted">{[c.sector ?? 'Sector not known', c.size ?? 'Size not known'].join(', ')}</p>{c.public && <p className="mt-2 rounded-ctl bg-gold-wash p-3 text-sm text-gold-deep">Public sector. Nobody can earn a referral reward on this work.</p>}</div>}
@@ -61,6 +63,12 @@ function Next({ l, tasks, edit }: { l: Props['lead']; tasks: Props['tasks']; edi
             {!edit && !tasks.length && !l.call && <p className="mt-2 text-muted">The sales team will plan it.</p>}
         </section></Brackets>
     );
+}
+
+function Extra({ id }: { id: number }) {
+    const [open, setOpen] = useState(false);
+    const f = useForm({ text: '', amount: '' });
+    return <><button type="button" className="link mt-2 min-h-11" onClick={() => setOpen(true)}>Invoice something else</button><Dialog open={open} onClose={() => setOpen(false)} title="Invoice something else"><form className="space-y-5" onSubmit={(e) => { e.preventDefault(); f.post(`/hq/leads/${id}/invoices`); }}><Field autoFocus label="What is it for?" required maxLength={200} value={f.data.text} onChange={(e) => f.setData('text', e.target.value)} error={f.errors.text} /><Field label="Amount, excluding VAT" required before="R" inputMode="decimal" value={f.data.amount} onChange={(e) => f.setData('amount', e.target.value.replace(/[^\d.]/g, ''))} error={f.errors.amount} /><Button type="submit" busy={f.processing} className="w-full">Make the invoice</Button><p className="text-sm text-muted">You check it before it goes out.</p></form></Dialog></>;
 }
 
 function Log({ id, kinds }: { id: number; kinds: Record<string, string> }) {

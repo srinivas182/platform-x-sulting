@@ -12,3 +12,7 @@ const zone = 'Africa/Johannesburg';
 export const day = (iso: string) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: zone }).format(new Date(iso));
 export const dayTime = (iso: string) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: zone }).format(new Date(iso));
 export const rand = (value: number) => 'R' + Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+/** Money with cents, for invoices. */
+export const exact = (value: number) => `${value < 0 ? '-' : ''}R${Math.abs(value).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
+/** Whole rand unless there are cents. */
+export const money = (value: number) => (Number.isInteger(value) ? rand(value) : exact(value));

@@ -1,6 +1,6 @@
 import { cx, Tag } from '@/components/ui';
 import { day, dayTime } from '@/lib/shared';
-import { CalendarDays, Check, CircleDot, ClipboardCheck, FileText, Mail, MessageCircle, Mic, Pencil, Phone, Users } from 'lucide-react';
+import { Banknote, CalendarDays, Check, CircleDot, ClipboardCheck, FileSignature, FileText, Mail, MessageCircle, Mic, Pencil, Phone, Users } from 'lucide-react';
 
 export type Heat = 'hot' | 'warm' | 'cool';
 export type Lead = { id: number; reference: string; name: string; company: string | null; public: boolean; service: string | null; stage: string; value: number | null; owner: string | null; score: number; heat: Heat; days: number; stuck: boolean; replied: boolean; next: { id: number; body: string; due: string | null; late: boolean } | null; hasCall: boolean };
@@ -13,7 +13,7 @@ export const heatOf = (s: number): Heat => (s >= 60 ? 'hot' : s >= 35 ? 'warm' :
 export const initials = (n: string) => n.split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase();
 export const inDays = (n: number) => { const d = new Date(Date.now() + n * 864e5); return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Johannesburg' }).format(d); };
 
-const icons: Record<string, typeof Mail> = { enquiry: Mail, check: ClipboardCheck, call_booked: CalendarDays, call: Phone, email: Mail, whatsapp: MessageCircle, met: Users, note: Pencil, task: Check, file: FileText, stage: CircleDot, change: CircleDot, voice: Mic };
+const icons: Record<string, typeof Mail> = { enquiry: Mail, check: ClipboardCheck, call_booked: CalendarDays, call: Phone, email: Mail, whatsapp: MessageCircle, met: Users, note: Pencil, task: Check, file: FileText, stage: CircleDot, change: CircleDot, voice: Mic, proposal: FileSignature, invoice: FileText, payment: Banknote };
 export function Timeline({ items }: { items: Entry[] }) {
     if (!items.length) return <p className="text-muted">Nothing has happened yet.</p>;
     return (

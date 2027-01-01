@@ -4,6 +4,8 @@ namespace App\Modules\Crm\Http;
 
 use App\Models\User;
 use App\Modules\Audit\Audit;
+use App\Modules\Billing\Models\Invoice;
+use App\Modules\Billing\Models\Proposal;
 use App\Modules\Booking\Models\Booking;
 use App\Modules\Catalogue\Models\Service;
 use App\Modules\Crm\Intake;
@@ -48,7 +50,7 @@ class LeadController
         ]);
     }
 
-    public function show(Lead $lead, Timeline $timeline): Response
+    public function show(Request $request, Lead $lead, Timeline $timeline): Response
     {
         $lead->load(['person', 'company.sector', 'service', 'owner', 'next']);
         $call = Booking::query()->whereRelation('enquiry', 'lead_id', $lead->id)->where('status', 'booked')->where('ends_at', '>=', now())->orderBy('starts_at')->first();
@@ -59,6 +61,7 @@ class LeadController
             'tasks' => $lead->activities()->where('kind', 'task')->whereNull('done_at')->orderBy('due_on')->orderBy('id')->get()->map(fn (Activity $a): array => ['id' => $a->id, 'body' => $a->body, 'due' => $a->due_on?->format('Y-m-d')]),
             'person' => ['id' => $p->id, 'name' => $p->name, 'email' => $p->email, 'phone' => $p->phone, 'job' => $p->job, 'mayMarket' => $p->may_market],
             'company' => $lead->company ? ['id' => $lead->company->id, 'name' => $lead->company->name, 'size' => $lead->company->size ? Company::SIZES[$lead->company->size] : null, 'sector' => $lead->company->sector?->name, 'public' => $lead->company->is_public_sector] : null,
+            'papers' => $request->user()?->allows(Permission::BillingView) ? [...Proposal::query()->where('lead_id', $lead->id)->latest('id')->get()->map(fn (Proposal $p): array => ['href' => "/hq/proposals/{$p->id}", 'title' => $p->title, 'line' => $p->reference, 'state' => Proposal::STATUSES[$p->status], 'total' => $p->total_cents / 100])->all(), ...Invoice::query()->where('lead_id', $lead->id)->whereNotNull('number')->latest('id')->get()->map(fn (Invoice $i): array => ['href' => "/hq/invoices/{$i->id}", 'title' => $i->label, 'line' => (string) $i->number, 'state' => Invoice::STATES[$i->shown()], 'total' => $i->total_cents / 100])->all()] : null,
             'timeline' => $timeline->for('lead_id', $lead->id), 'stages' => Lead::STAGES, 'kinds' => Activity::KINDS, 'owners' => $this->owners(), 'services' => Service::query()->orderBy('position')->get(['id', 'name']),
         ]);
     }

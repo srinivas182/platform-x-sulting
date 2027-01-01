@@ -42,7 +42,7 @@ enum Provider: string
         };
     }
 
-    /** @return list<array{name: string, label: string, help: string, secret: bool, placeholder: string}> */
+    /** @return list<array{name: string, label: string, help: string, secret: bool, placeholder: string, optional?: bool}> */
     public function fields(): array
     {
         $f = fn (string $name, string $label, string $help, bool $secret = false, string $placeholder = ''): array => compact('name', 'label', 'help', 'secret', 'placeholder');
@@ -59,7 +59,7 @@ enum Provider: string
                 $f('phone_number_id', 'Phone number ID', 'In Meta Business, under WhatsApp, API setup.'),
                 $f('token', 'Permanent access token', 'From a system user in Meta Business settings.', true),
             ],
-            self::Paystack => [$f('secret_key', 'Secret key', 'In Paystack, under Settings, API keys.', true, 'sk_test_…')],
+            self::Paystack => [$f('secret_key', 'Secret key', 'In Paystack, under Settings, API keys.', true, 'sk_test_…'), [...$f('webhook_secret', 'Webhook signing secret', 'In Paystack, under Settings, Webhooks. Leave empty if Paystack has not given you one yet.', true, 'whsec_…'), 'optional' => true]],
             self::Claude => [$f('api_key', 'API key', 'In the Claude Console, under API keys.', true)],
         };
     }

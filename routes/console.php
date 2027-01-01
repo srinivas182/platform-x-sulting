@@ -1,6 +1,12 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Billing\ConfirmPayment;
+use App\Modules\Billing\Invoicing;
+use App\Modules\Billing\Models\Invoice;
+use App\Modules\Billing\Models\Payment;
+use App\Modules\Billing\Models\Proposal;
+use App\Modules\Billing\Models\ProposalTemplate;
 use App\Modules\Booking\BookingMail;
 use App\Modules\Booking\CalendarReader;
 use App\Modules\Booking\Models\Booking;
@@ -65,6 +71,11 @@ Artisan::command('site:install', function (): int {
         $service = Service::query()->where('code', $code)->firstOrFail();
         Check::query()->firstOrCreate(['service_id' => $service->id], ['slug' => Str::slug($service->check_name), 'name' => $service->check_name, 'definition' => Definition::clean($definition)]);
     }
+    $words = require database_path('content/proposals.php');
+    ProposalTemplate::query()->firstOrCreate(['service_id' => null], ['name' => 'General work', 'content' => $words['general'], 'terms' => $words['terms']]);
+    foreach (Service::query()->get() as $s) {
+        ProposalTemplate::query()->firstOrCreate(['service_id' => $s->id], ['name' => $s->first_step, 'terms' => $words['terms'], 'content' => ['summary' => $s->summary, 'scope' => $s->content['gets'], 'exclusions' => $s->content['not'], 'assumptions' => $words['general']['assumptions'], 'timeline' => $s->content['steps']]]);
+    }
     foreach (require database_path('content/pages.php') as [$slug, $name, $title, $description, $blocks]) {
         Page::query()->firstOrCreate(['slug' => $slug], ['name' => $name, 'title' => $title, 'description' => $description, 'blocks' => Blocks::clean($blocks)]);
     }
@@ -117,3 +128,23 @@ Artisan::command('leads:alert', function (Needs $needs): int {
     return 0;
 })->purpose('Tell people about hot leads that are waiting');
 Schedule::command('leads:alert')->everyTenMinutes()->withoutOverlapping();
+
+/** Sends invoices whose day has come and closes proposals that ran out. */
+Artisan::command('billing:daily', function (Invoicing $invoicing): int {
+    $today = now('Africa/Johannesburg')->toDateString();
+    if ($invoicing->missing() === null) {
+        Invoice::query()->whereNull('number')->whereNotNull('send_on')->where('send_on', '<=', $today)->each(fn (Invoice $i) => $invoicing->issue($i));
+    }
+    Proposal::query()->where('status', 'sent')->where('valid_until', '<', $today)->update(['status' => 'expired']);
+
+    return 0;
+})->purpose('Send due invoices and close old proposals');
+Schedule::command('billing:daily')->dailyAt('06:10')->timezone('Africa/Johannesburg')->withoutOverlapping();
+
+/** Asks Paystack about payments we never heard back on, in case a notice was lost. */
+Artisan::command('payments:check', function (): int {
+    Payment::query()->where('method', 'card')->where('status', 'started')->whereBetween('created_at', [now()->subDays(2), now()->subMinutes(10)])->each(fn (Payment $p) => ConfirmPayment::dispatch($p->reference));
+
+    return 0;
+})->purpose('Check online payments that are still open');
+Schedule::command('payments:check')->everyThirtyMinutes()->withoutOverlapping();

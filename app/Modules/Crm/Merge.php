@@ -16,7 +16,7 @@ final class Merge
 {
     private const array LINKS = ['person' => ['leads' => 'person_id', 'activities' => 'person_id', 'enquiries' => 'person_id'], 'company' => ['leads' => 'company_id', 'activities' => 'company_id', 'people' => 'company_id']];
 
-    private const array BLANKS = ['person' => ['phone', 'job', 'company_id'], 'company' => ['domain', 'town', 'size', 'sector_id']];
+    private const array BLANKS = ['person' => ['phone', 'job', 'company_id'], 'company' => ['domain', 'town', 'size', 'sector_id', 'billing_address', 'vat_number']];
 
     /** @param 'person'|'company' $type */
     public function join(string $type, int $keep, int $gone): void
