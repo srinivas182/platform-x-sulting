@@ -1,6 +1,9 @@
 <?php
 
 use App\Modules\Audit\HistoryController;
+use App\Modules\Billing\Http\ClientBillingController;
+use App\Modules\Billing\Http\InvoiceController;
+use App\Modules\Billing\Http\ProposalController;
 use App\Modules\Booking\Http\BookingController;
 use App\Modules\Booking\Http\MeetingController;
 use App\Modules\Catalogue\Http\CatalogueController;
@@ -47,6 +50,19 @@ Route::get('bookings/{token}', [BookingController::class, 'manage'])->name('book
 Route::post('bookings/{token}/move', [BookingController::class, 'move'])->middleware('throttle:forms');
 Route::post('bookings/{token}/cancel', [BookingController::class, 'cancel'])->middleware('throttle:forms');
 Route::get('bookings/{token}/meeting.ics', [BookingController::class, 'calendar']);
+Route::get('proposals/{token}', [ClientBillingController::class, 'proposal'])->name('client.proposal');
+Route::get('proposals/{token}/copy.pdf', [ClientBillingController::class, 'proposalPdf'])->middleware('throttle:checks');
+Route::get('invoices/{token}', [ClientBillingController::class, 'invoice'])->name('client.invoice');
+Route::get('invoices/{token}/copy.pdf', [ClientBillingController::class, 'invoicePdf'])->middleware('throttle:checks');
+Route::get('invoices/{token}/back', [ClientBillingController::class, 'back'])->middleware('throttle:checks');
+Route::middleware('throttle:forms')->group(function (): void {
+    Route::post('proposals/{token}/accept', [ClientBillingController::class, 'accept']);
+    Route::post('proposals/{token}/decline', [ClientBillingController::class, 'decline']);
+    Route::post('proposals/{token}/comment', [ClientBillingController::class, 'comment']);
+    Route::post('invoices/{token}/pay', [ClientBillingController::class, 'pay']);
+    Route::post('invoices/{token}/proof', [ClientBillingController::class, 'proof']);
+});
+Route::post('webhooks/paystack', [ClientBillingController::class, 'notice'])->middleware('throttle:120,1');
 Route::get('sitemap.xml', [SiteController::class, 'sitemap']);
 Route::get('robots.txt', [SiteController::class, 'robots']);
 
@@ -97,6 +113,39 @@ Route::middleware(['auth', 'staff'])->prefix('hq')->name('hq.')->group(function 
         Route::post('duplicates/merge', [ClientController::class, 'merge'])->name('duplicates.merge');
         Route::post('duplicates/different', [ClientController::class, 'different'])->name('duplicates.different');
         Route::post('duplicates/{id}/undo', [ClientController::class, 'undo'])->whereNumber('id')->name('duplicates.undo');
+    });
+    Route::middleware('allow:billing.view')->group(function (): void {
+        Route::get('proposals', [ProposalController::class, 'index'])->name('proposals');
+        Route::get('proposals/{proposal}', [ProposalController::class, 'show'])->whereNumber('proposal')->name('proposals.show');
+        Route::get('proposals/{proposal}/copy', [ProposalController::class, 'pdf'])->name('proposals.pdf');
+        Route::get('invoices', [InvoiceController::class, 'index'])->name('invoices');
+        Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
+        Route::get('invoices/{invoice}/copy', [InvoiceController::class, 'pdf'])->name('invoices.pdf');
+    });
+    Route::middleware('allow:proposals.edit')->group(function (): void {
+        Route::post('leads/{lead}/proposals', [ProposalController::class, 'store'])->name('proposals.store');
+        Route::put('proposals/{proposal}', [ProposalController::class, 'save'])->name('proposals.save');
+        Route::post('proposals/{proposal}/send', [ProposalController::class, 'send'])->name('proposals.send');
+        Route::post('proposals/{proposal}/reopen', [ProposalController::class, 'reopen'])->name('proposals.reopen');
+        Route::post('proposals/{proposal}/reply', [ProposalController::class, 'reply'])->name('proposals.reply');
+    });
+    Route::middleware('allow:proposals.approve')->group(function (): void {
+        Route::post('proposals/{proposal}/decide', [ProposalController::class, 'decide'])->name('proposals.decide');
+        Route::get('proposal-templates', [ProposalController::class, 'templates'])->name('proposals.templates');
+        Route::put('proposal-templates/{template}', [ProposalController::class, 'saveTemplate'])->name('proposals.templates.save');
+    });
+    Route::middleware('allow:billing.edit')->group(function (): void {
+        Route::post('leads/{lead}/invoices', [InvoiceController::class, 'store'])->name('invoices.store');
+        Route::post('invoices/{invoice}/issue', [InvoiceController::class, 'issue'])->name('invoices.issue');
+        Route::delete('invoices/{invoice}', [InvoiceController::class, 'destroy'])->name('invoices.destroy');
+        Route::post('invoices/{invoice}/pay', [InvoiceController::class, 'pay'])->name('invoices.pay');
+        Route::post('invoices/{invoice}/refund', [InvoiceController::class, 'refund'])->name('invoices.refund');
+        Route::post('invoices/{invoice}/credit', [InvoiceController::class, 'credit'])->name('invoices.credit');
+        Route::post('invoices/{invoice}/remind', [InvoiceController::class, 'remind'])->name('invoices.remind');
+        Route::put('payments/{payment}', [InvoiceController::class, 'proof'])->name('payments.proof');
+        Route::get('payments/{payment}/proof', [InvoiceController::class, 'proofFile'])->name('payments.file');
+        Route::get('accounting', [InvoiceController::class, 'accounting'])->name('accounting');
+        Route::post('accounting', [InvoiceController::class, 'accountingFile'])->name('accounting.file');
     });
     Route::middleware('allow:leads.transfer')->group(function (): void {
         Route::get('transfer', [TransferController::class, 'index'])->name('transfer');

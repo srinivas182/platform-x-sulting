@@ -5,7 +5,7 @@ import { Link } from '@inertiajs/react';
 import { Check, ChevronRight } from 'lucide-react';
 
 type Step = { id: string; title: string; detail: string; done: number; total: number; href: string; action: string };
-type Props = { steps: Step[]; needs: { id: number; name: string; why: string; tone: 'bad' | 'warn' | 'info' | 'plain' }[] | null; recent: { id: number; summary: string; who: string; when: string }[] | null };
+type Props = { steps: Step[]; needs: { id: string; href: string; name: string; why: string; tone: 'bad' | 'warn' | 'info' | 'plain' }[]; recent: { id: number; summary: string; who: string; when: string }[] | null };
 
 export default function Today({ steps, needs, recent }: Props) {
     const { me } = useShared();
@@ -18,7 +18,7 @@ export default function Today({ steps, needs, recent }: Props) {
         <HqLayout title={`${hello}, ${me?.name.split(' ')[0]}`} lead={steps.length ? (open.length ? `${open.length} ${open.length === 1 ? 'thing stands' : 'things stand'} between you and launch.` : 'Everything here is ready for launch.') : undefined}>
             <div className={recent ? 'grid items-start gap-6 xl:grid-cols-[1.7fr_1fr]' : 'max-w-3xl'}>
                 <div>
-                    {needs && needs.length > 0 && <section className="panel mb-6 px-5 pt-5 sm:px-6" aria-labelledby="needs"><h2 id="needs" className="text-xl">People waiting for you</h2><ul className="mt-2 divide-y divide-line">{needs.map((n) => <li key={n.id}><Link href={`/hq/leads/${n.id}`} className="group flex min-h-16 items-center gap-4 py-3"><span className={cx('h-10 w-1.5 shrink-0 rounded', { bad: 'bg-b-red', warn: 'bg-b-gold', info: 'bg-b-blue', plain: 'bg-line' }[n.tone])} aria-hidden /><span className="min-w-0 flex-1"><b className="block font-semibold text-navy group-hover:underline">{n.name}</b><span className="text-muted">{n.why}</span></span><ChevronRight size={20} className="text-muted" aria-hidden /></Link></li>)}</ul></section>}
+                    {needs.length > 0 && <section className="panel mb-6 px-5 pt-5 sm:px-6" aria-labelledby="needs"><h2 id="needs" className="text-xl">Waiting for you</h2><ul className="mt-2 divide-y divide-line">{needs.map((n) => <li key={n.id}><Link href={n.href} className="group flex min-h-16 items-center gap-4 py-3"><span className={cx('h-10 w-1.5 shrink-0 rounded', { bad: 'bg-b-red', warn: 'bg-b-gold', info: 'bg-b-blue', plain: 'bg-line' }[n.tone])} aria-hidden /><span className="min-w-0 flex-1"><b className="block font-semibold text-navy group-hover:underline">{n.name}</b><span className="text-muted">{n.why}</span></span><ChevronRight size={20} className="text-muted" aria-hidden /></Link></li>)}</ul></section>}
                     {next ? (
                         <Brackets>
                             <section className="bg-white p-6 sm:p-7" aria-labelledby="next">
@@ -28,7 +28,7 @@ export default function Today({ steps, needs, recent }: Props) {
                                 <div className="mt-5 flex flex-wrap items-center gap-5"><ButtonLink href={next.href}>{next.action}</ButtonLink><Progress step={next} /></div>
                             </section>
                         </Brackets>
-                    ) : !needs?.length && <Empty title={steps.length ? 'You are ready' : 'Nothing needs you right now'}>{steps.length ? 'New work will show here as soon as it arrives.' : 'When something is assigned to you, it will show here first.'}</Empty>}
+                    ) : !needs.length && <Empty title={steps.length ? 'You are ready' : 'Nothing needs you right now'}>{steps.length ? 'New work will show here as soon as it arrives.' : 'When something is assigned to you, it will show here first.'}</Empty>}
                     {(later.length > 0 || done.length > 0) && (
                         <section className="panel mt-6 px-5 sm:px-6" aria-label="Other launch steps">
                             <ul className="divide-y divide-line">

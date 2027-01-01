@@ -5,7 +5,7 @@ import { router, useForm } from '@inertiajs/react';
 import { Bot, CreditCard, Mail, MessageCircle } from 'lucide-react';
 import { useState } from 'react';
 
-type F = { name: string; label: string; help: string; secret: boolean; placeholder: string; saved: boolean; value: string };
+type F = { name: string; label: string; help: string; secret: boolean; placeholder: string; saved: boolean; value: string; optional?: boolean };
 type P = { id: string; label: string; purpose: string; without: string; fields: F[]; status: 'off' | 'on' | 'problem' | 'untested'; message: string | null; tested: string | null };
 const icons: Record<string, typeof Mail> = { email: Mail, whatsapp: MessageCircle, paystack: CreditCard, claude: Bot };
 
@@ -41,7 +41,7 @@ function Form({ p, done }: { p: P; done: () => void }) {
     const [sure, setSure] = useState(false);
     return (
         <form className="space-y-5" autoComplete="off" onSubmit={(e) => { e.preventDefault(); f.put(`/hq/integrations/${p.id}`, { preserveScroll: true, onSuccess: done }); }}>
-            {p.fields.map((x) => <Field key={x.name} label={x.label} help={x.saved && x.secret ? 'One is saved. Leave empty to keep it.' : x.help} type={x.secret ? 'password' : 'text'} autoComplete={x.secret ? 'new-password' : 'off'} placeholder={x.placeholder} required={!(x.secret && x.saved)} value={f.data[x.name] ?? ''} onChange={(e) => f.setData(x.name, e.target.value)} error={f.errors[x.name]} />)}
+            {p.fields.map((x) => <Field key={x.name} label={x.label} help={x.saved && x.secret ? 'One is saved. Leave empty to keep it.' : x.help} type={x.secret ? 'password' : 'text'} autoComplete={x.secret ? 'new-password' : 'off'} placeholder={x.placeholder} optional={x.optional} required={!x.optional && !(x.secret && x.saved)} value={f.data[x.name] ?? ''} onChange={(e) => f.setData(x.name, e.target.value)} error={f.errors[x.name]} />)}
             <Button type="submit" busy={f.processing} className="w-full">Save and test</Button>
             {p.status !== 'off' && (sure ? <div className="space-y-3 border-t border-line pt-5"><p><b>Disconnect {p.label}?</b> Its keys are deleted. {p.without}</p><div className="flex gap-3"><Button kind="risk" onClick={() => router.delete(`/hq/integrations/${p.id}`, { onSuccess: done })}>Disconnect</Button><Button kind="line" onClick={() => setSure(false)}>Keep it</Button></div></div> : <button type="button" onClick={() => setSure(true)} className="min-h-11 font-semibold text-red underline underline-offset-3">Disconnect {p.label}</button>)}
         </form>

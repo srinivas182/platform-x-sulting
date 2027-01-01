@@ -42,6 +42,10 @@ final class LaunchChecklist
         $noLead = $services->whereNull('lead_name')->count();
         $add(Permission::CatalogueEdit, 'services', 'Put your services live', $noLead ? "{$noLead} still need a named lead." : 'Finish the open checks on each service.', $live, max($services->count(), 1), '/hq/services', 'Open services');
 
+        $bill = ['billing.legal_name', 'billing.address', 'billing.bank'];
+        $filled = count(array_filter($bill, fn (string $k): bool => trim($this->settings->text($k)) !== ''));
+        $add(Permission::SettingsEdit, 'billing', 'Add your company and bank details', 'They must be on every invoice, so nothing can be sent without them.', $filled, count($bill), '/hq/settings', 'Open settings');
+
         $hosts = Host::query()->where('active', true)->get();
         $stale = $hosts->first(fn (Host $h): bool => $h->stale());
         $add(Permission::MeetingsManage, 'meetings', $stale ? 'A linked calendar stopped working' : 'Open your meeting times', $stale ? 'Nobody can book that person until the calendar link is fixed.' : 'Visitors can book a call once one person opens their times.', $stale ? 0 : min($hosts->count(), 1), 1, '/hq/meetings', 'Open meetings');

@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $company_id
  * @property string $kind
  * @property string $body
- * @property array{path: string, name: string, size: int, mime: string}|null $file
+ * @property array<string, mixed>|null $file
  * @property Carbon|null $due_on
  * @property Carbon|null $done_at
  * @property int|null $user_id

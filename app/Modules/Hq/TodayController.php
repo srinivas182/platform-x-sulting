@@ -19,7 +19,7 @@ class TodayController
 
         return Inertia::render('hq/today', [
             'steps' => $checklist->for($user),
-            'needs' => $user->allows(Permission::LeadsEdit) ? $needs->for($user) : null,
+            'needs' => $needs->for($user),
             'recent' => $user->allows(Permission::HistoryView)
                 ? AuditEntry::query()->latest('occurred_at')->latest('id')->limit(6)->get()->map(fn (AuditEntry $e): array => ['id' => $e->id, 'summary' => $e->summary, 'who' => $e->actor_name, 'when' => $e->occurred_at->toIso8601String()])
                 : null,

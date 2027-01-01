@@ -40,7 +40,7 @@ export function Field({ label, help, error, optional, before, after, className, 
         <Wrap id={id} {...p}>
             <span className="relative block">
                 {before && <span className="absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" aria-hidden>{before}</span>}
-                <input {...rest} {...aria(id, p)} className={cx('field', before && 'pl-8', after && 'pr-20', className)} />
+                <input {...rest} {...aria(id, p)} className={cx('field', before && 'pl-8', after && (after.length < 3 ? 'pr-9' : 'pr-20'), className)} />
                 {after && <span className="absolute top-1/2 right-3.5 -translate-y-1/2 text-muted" aria-hidden>{after}</span>}
             </span>
         </Wrap>

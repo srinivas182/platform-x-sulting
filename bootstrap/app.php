@@ -21,6 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [SecurityHeaders::class, HandleInertiaRequests::class]);
         $middleware->alias(['staff' => EnsureStaff::class, 'allow' => Allow::class]);
+        // Paystack signs its notices, so they need no form token.
+        $middleware->preventRequestForgery(except: ['webhooks/paystack']);
         $middleware->redirectGuestsTo('/login');
         $middleware->redirectUsersTo('/hq');
     })

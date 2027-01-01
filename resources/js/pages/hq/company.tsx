@@ -1,15 +1,15 @@
 import { type Entry, type Opt, Timeline } from '@/components/crm';
 import { LeadRows, type Row } from '@/components/crm-leads';
-import { Button, Field, Select, Tag, Tick } from '@/components/ui';
+import { Area, Button, Field, Select, Tag, Tick } from '@/components/ui';
 import HqLayout from '@/layouts/hq';
 import { useShared } from '@/lib/shared';
 import { Link, useForm } from '@inertiajs/react';
 
-type Props = { company: { id: number; name: string; domain: string | null; town: string | null; size: string | null; sector_id: number | null; is_public_sector: boolean }; sectors: Opt[]; sizes: Record<string, string>; people: { id: number; name: string; job: string | null; email: string | null; phone: string | null }[]; leads: Row[]; timeline: Entry[]; locked: boolean };
+type Props = { company: { id: number; name: string; domain: string | null; town: string | null; size: string | null; sector_id: number | null; is_public_sector: boolean; billing_address: string | null; vat_number: string | null }; sectors: Opt[]; sizes: Record<string, string>; people: { id: number; name: string; job: string | null; email: string | null; phone: string | null }[]; leads: Row[]; timeline: Entry[]; locked: boolean };
 
 export default function Company({ company: c, sectors, sizes, people, leads, timeline, locked }: Props) {
     const edit = !!useShared().me?.can.includes('leads.edit');
-    const f = useForm({ name: c.name, domain: c.domain ?? '', town: c.town ?? '', size: c.size ?? '', sector_id: c.sector_id ?? ('' as number | ''), is_public_sector: c.is_public_sector });
+    const f = useForm({ name: c.name, domain: c.domain ?? '', town: c.town ?? '', size: c.size ?? '', sector_id: c.sector_id ?? ('' as number | ''), is_public_sector: c.is_public_sector, billing_address: c.billing_address ?? '', vat_number: c.vat_number ?? '' });
     return (
         <HqLayout title={c.name} lead={<Link href="/hq/clients" className="link">Clients</Link>} action={c.is_public_sector && <Tag tone="warn">Public sector. No referral rewards</Tag>}>
             <div className="grid items-start gap-6 xl:grid-cols-[1fr_350px]">
@@ -22,6 +22,8 @@ export default function Company({ company: c, sectors, sizes, people, leads, tim
                         <Select label="Sector" value={f.data.sector_id} onChange={(e) => f.setData('sector_id', e.target.value ? Number(e.target.value) : '')}><option value="">Not known</option>{sectors.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
                         <Field label="Town" optional value={f.data.town} onChange={(e) => f.setData('town', e.target.value)} error={f.errors.town} />
                         <Field label="Web address" optional placeholder="example.co.za" value={f.data.domain} onChange={(e) => f.setData('domain', e.target.value)} error={f.errors.domain} />
+                        <Area label="Address for invoices" optional rows={3} maxLength={400} value={f.data.billing_address} onChange={(e) => f.setData('billing_address', e.target.value)} error={f.errors.billing_address} />
+                        <Field label="Their VAT number" optional inputMode="numeric" value={f.data.vat_number} onChange={(e) => f.setData('vat_number', e.target.value.replace(/\D/g, ''))} error={f.errors.vat_number} />
                         <Tick checked={f.data.is_public_sector} disabled={locked} onChange={(e) => f.setData('is_public_sector', e.target.checked)}>Government or public sector{locked && <span className="block text-sm text-muted">Set by its gov.za address</span>}</Tick>
                         {edit && <Button type="submit" busy={f.processing} disabled={!f.isDirty} className="w-full">{f.isDirty ? 'Save' : 'Saved'}</Button>}</fieldset></form>
                 </div>

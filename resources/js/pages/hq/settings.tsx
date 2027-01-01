@@ -1,4 +1,4 @@
-import { Button, Dialog, Field, Tag } from '@/components/ui';
+import { Area, Button, Dialog, Field, Tag } from '@/components/ui';
 import HqLayout from '@/layouts/hq';
 import { day, dayTime, rand, useShared } from '@/lib/shared';
 import { useForm } from '@inertiajs/react';
@@ -15,22 +15,22 @@ export default function Settings({ settings }: { settings: Setting[] }) {
     const waiting = settings.filter((s) => s.sample).length;
     return (
         <HqLayout title="Settings" lead="Changes start today or on a date you choose. Work already done keeps the terms it had.">
-            {['Company', 'Share and Earn'].map((group) => (
+            {['Company', 'Proposals and invoices', 'Share and Earn'].map((group) => (
                 <section key={group} className="mb-8" aria-labelledby={group}>
-                    <div className="mb-3 flex flex-wrap items-center gap-3"><h2 id={group} className="text-xl">{group}</h2>{group !== 'Company' && waiting > 0 && <Tag tone="warn">{waiting} waiting for approval</Tag>}</div>
-                    <div className={group === 'Company' ? '' : 'grid items-start gap-6 xl:grid-cols-[1.7fr_1fr]'}>
+                    <div className="mb-3 flex flex-wrap items-center gap-3"><h2 id={group} className="text-xl">{group}</h2>{group === 'Share and Earn' && waiting > 0 && <Tag tone="warn">{waiting} waiting for approval</Tag>}</div>
+                    <div className={group !== 'Share and Earn' ? '' : 'grid items-start gap-6 xl:grid-cols-[1.7fr_1fr]'}>
                         <ul className="panel divide-y divide-line px-5 sm:px-6">{settings.filter((s) => s.group === group).map((s) => {
                             const next = s.history.find((h) => h.future);
                             return (
                                 <li key={s.key} className="flex flex-wrap items-center gap-x-5 gap-y-2 py-4">
                                     <div className="min-w-0 flex-1 basis-60"><h3 className="font-sans text-base">{s.label}</h3><p className="text-sm text-muted">{s.help}</p>{next && <p className="mt-1 text-sm font-medium text-blue">Changes to {next.shown} on {day(next.starts)}</p>}</div>
-                                    <span className={s.set ? 'font-display text-lg font-semibold text-navy' : 'text-muted'}>{s.shown}</span>
+                                    <span className={s.type === 'notes' || s.shown === 'Empty' ? 'max-w-xs whitespace-pre-line text-muted' : s.set ? 'font-display text-lg font-semibold text-navy' : 'text-muted'}>{s.shown}</span>
                                     {s.sample && s.set && <Tag tone="warn">Sample</Tag>}
                                     {edit && <Button small kind="line" onClick={() => setOpen(s)} aria-label={`${s.sample ? 'Review' : 'Change'} ${s.label}`}>{s.sample ? (s.set ? 'Review' : 'Set') : 'Change'}</Button>}
                                 </li>
                             );
                         })}</ul>
-                        {group !== 'Company' && <Example rate={val('affiliate.rate')} cap={val('affiliate.cap')} close={val('agent.close_rate')} full={val('agent.full_rate')} />}
+                        {group === 'Share and Earn' && <Example rate={val('affiliate.rate')} cap={val('affiliate.cap')} close={val('agent.close_rate')} full={val('agent.full_rate')} />}
                     </div>
                 </section>
             ))}
@@ -62,7 +62,7 @@ function Edit({ s, done }: { s: Setting; done: () => void }) {
     const unit = ['days', 'months', 'minutes'].includes(s.type) ? s.type : s.type === 'percent' ? '%' : undefined;
     return (
         <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); f.put(`/hq/settings/${s.key}`, { preserveScroll: true, onSuccess: done }); }}>
-            <Field label="New value" help={s.help} autoFocus required inputMode={s.type === 'text' || s.type === 'email' ? undefined : 'decimal'} before={s.type === 'money' ? 'R' : undefined} after={unit} value={f.data.value} onChange={(e) => f.setData('value', s.type === 'money' ? e.target.value.replace(/[\s,]/g, '') : e.target.value)} error={f.errors.value} />
+            {s.type === 'notes' ? <Area label="New value" help={s.help} autoFocus rows={4} maxLength={400} value={f.data.value} onChange={(e) => f.setData('value', e.target.value)} error={f.errors.value} /> : <Field label="New value" help={s.help} autoFocus required={!['optional', 'vat'].includes(s.type)} inputMode={['text', 'email', 'optional'].includes(s.type) ? undefined : 'decimal'} before={s.type === 'money' ? 'R' : undefined} after={unit} value={f.data.value} onChange={(e) => f.setData('value', s.type === 'money' ? e.target.value.replace(/[\s,]/g, '') : e.target.value)} error={f.errors.value} />}
             {s.money && <Field label="Start on" help="Leave empty to start now." optional type="date" value={f.data.starts_on} onChange={(e) => f.setData('starts_on', e.target.value)} error={f.errors.starts_on} />}
             {s.money && <Field label="Why" optional={!changed} help="Kept in the history." value={f.data.reason} onChange={(e) => f.setData('reason', e.target.value)} error={f.errors.reason} />}
             <Button type="submit" busy={f.processing} className="w-full">{s.sample ? (changed ? 'Save and approve' : `Approve ${s.shown}`) : 'Save'}</Button>

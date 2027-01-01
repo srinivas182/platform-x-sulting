@@ -34,8 +34,8 @@ final class Timeline
             }
             $file = $a->kind === 'file' && isset($a->file['name']);
             $out[] = ['id' => "a{$a->id}", 'kind' => $a->kind, 'title' => match ($a->kind) {
-                'task' => 'Done', 'file' => 'Added a file', 'stage' => 'Moved', 'change' => 'Changed', default => Activity::KINDS[$a->kind] ?? 'Note'
-            }, 'body' => $a->body, 'who' => $a->by_name, 'when' => $a->kind === 'task' ? $a->done_at : $a->happened_at, 'link' => $file ? ['href' => "/hq/files/{$a->id}", 'label' => $a->file['name']] : null, 'lead' => $many && $a->lead_id ? $leads[$a->lead_id] ?? null : null];
+                'task' => 'Done', 'file' => 'Added a file', 'stage' => 'Moved', 'proposal' => 'Proposal', 'invoice' => 'Invoice', 'payment' => 'Payment', 'change' => 'Changed', default => Activity::KINDS[$a->kind] ?? 'Note'
+            }, 'body' => $a->body, 'who' => $a->by_name, 'when' => $a->kind === 'task' ? $a->done_at : $a->happened_at, 'link' => $file ? ['href' => "/hq/files/{$a->id}", 'label' => $a->file['name']] : (isset($a->file['href']) ? ['href' => $a->file['href'], 'label' => $a->file['label'] ?? 'Open'] : null), 'lead' => $many && $a->lead_id ? $leads[$a->lead_id] ?? null : null];
         }
         usort($out, fn (array $x, array $y): int => $y['when'] <=> $x['when']);
 

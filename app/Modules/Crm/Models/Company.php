@@ -19,6 +19,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $size
  * @property int|null $sector_id
  * @property bool $is_public_sector
+ * @property string|null $billing_address
+ * @property string|null $vat_number
  * @property int|null $merged_into_id
  * @property Carbon $created_at
  * @property-read Sector|null $sector
@@ -29,7 +31,7 @@ class Company extends Model
 
     protected $guarded = [];
 
-    protected $attributes = ['domain' => null, 'town' => null, 'size' => null, 'sector_id' => null, 'is_public_sector' => false, 'merged_into_id' => null];
+    protected $attributes = ['domain' => null, 'town' => null, 'size' => null, 'sector_id' => null, 'is_public_sector' => false, 'billing_address' => null, 'vat_number' => null, 'merged_into_id' => null];
 
     protected static function booted(): void
     {

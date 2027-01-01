@@ -37,7 +37,7 @@ class IntegrationController
         $rules = $names = [];
         foreach ($provider->fields() as $f) {
             $keep = $f['secret'] && isset($current?->credentials[$f['name']]);
-            $rules[$f['name']] = [$keep ? 'nullable' : 'required', ...match ($f['name']) {
+            $rules[$f['name']] = [$keep || ! empty($f['optional']) ? 'nullable' : 'required', ...match ($f['name']) {
                 'port' => ['integer', 'in:25,465,587,2525'], 'from' => ['email'], default => ['string'],
             }, 'max:1000'];
             $names[$f['name']] = mb_strtolower($f['label']);

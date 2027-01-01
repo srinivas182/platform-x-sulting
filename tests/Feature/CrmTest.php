@@ -145,8 +145,8 @@ test('today shows who is waiting, most urgent first', function () {
     Activity::log($late, 'task', 'Send outline', ['due_on' => '2027-01-29']);
     $hot = wrote();
     $hot->update(['score' => 75]);
-    $this->actingAs($u)->get('/hq')->assertInertia(fn (Assert $p) => $p->where('needs.0.id', $hot->id)->where('needs.1.why', 'Late: Send outline')->where('todo', 2));
-    $this->actingAs(staff('marketing'))->get('/hq')->assertInertia(fn (Assert $p) => $p->where('needs', null)->where('todo', 0));
+    $this->actingAs($u)->get('/hq')->assertInertia(fn (Assert $p) => $p->where('needs.0.id', "l{$hot->id}")->where('needs.1.why', 'Late: Send outline')->where('todo', 2));
+    $this->actingAs(staff('marketing'))->get('/hq')->assertInertia(fn (Assert $p) => $p->where('needs', [])->where('todo', 0));
 });
 
 test('a merge keeps everything, and undoing it puts everything back', function () {

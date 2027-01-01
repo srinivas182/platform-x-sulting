@@ -25,11 +25,22 @@ class Settings
     public function definitions(): array
     {
         $share = 'Share and Earn';
+        $money = 'Proposals and invoices';
         $list = [
             new Definition('brand.name', 'Company', 'Company name', 'Shown on the website, emails and documents.', 'text', config('brand.name')),
             new Definition('brand.slogan', 'Company', 'Slogan', 'Shown in the footer and on share cards.', 'text', config('brand.slogan')),
             new Definition('brand.email', 'Company', 'Contact email', 'Where website visitors can write to you.', 'email', config('brand.email')),
             new Definition('leads.reply_minutes', 'Company', 'Reply to a hot lead within', 'HQ warns the owner after this time, in working hours.', 'minutes', 60, max: 1440),
+            new Definition('billing.legal_name', $money, 'Registered company name', 'The full name on your registration papers. It is printed on every invoice.', 'optional', ''),
+            new Definition('billing.registration', $money, 'Company registration number', 'Printed on invoices.', 'optional', ''),
+            new Definition('billing.address', $money, 'Company address', 'Printed on invoices. Use a new line for each part.', 'notes', ''),
+            new Definition('billing.vat_number', $money, 'VAT number', 'Leave empty if you are not registered for VAT. Then no VAT is charged.', 'vat', ''),
+            new Definition('billing.vat_rate', $money, 'VAT rate', 'Used only when a VAT number is filled in.', 'percent', 15, false, true, 30),
+            new Definition('billing.bank', $money, 'Bank details for clients', 'Bank, account name, account number and branch code. Clients see this on invoices.', 'notes', '', false, true),
+            new Definition('billing.due_days', $money, 'Clients pay within', 'Counted from the day an invoice goes out.', 'days', 7, false, true, 90),
+            new Definition('billing.valid_days', $money, 'A proposal stays open for', 'After this, the client can no longer accept it.', 'days', 14, false, false, 120),
+            new Definition('billing.max_discount', $money, 'Discount allowed without approval', 'Anything higher needs an administrator.', 'percent', 0, false, true),
+            new Definition('billing.max_value', $money, 'Proposal value allowed without approval', 'Anything higher needs an administrator. At zero, every proposal is checked.', 'money', 0, false, true),
             new Definition('affiliate.rate', $share, 'Affiliate commission', 'Share of what the client has paid, excluding VAT.', 'percent', 0, true, true, 50),
             new Definition('affiliate.cap', $share, 'Most an affiliate can earn on one engagement', 'Stops very large projects from paying out of proportion.', 'money', 0, true, true),
             new Definition('agent.full_rate', $share, 'Agent finds and closes the client', 'Share of what the client has paid, excluding VAT.', 'percent', 0, true, true, 50),

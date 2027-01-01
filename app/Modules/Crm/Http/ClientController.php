@@ -47,7 +47,7 @@ class ClientController
         $company->load(['people', 'leads.service', 'leads.person', 'leads.owner']);
 
         return Inertia::render('hq/company', [
-            'company' => $company->only(['id', 'name', 'domain', 'town', 'size', 'sector_id', 'is_public_sector']), 'sectors' => Sector::query()->orderBy('position')->get(['id', 'name']), 'sizes' => Company::SIZES,
+            'company' => $company->only(['id', 'name', 'domain', 'town', 'size', 'sector_id', 'is_public_sector', 'billing_address', 'vat_number']), 'sectors' => Sector::query()->orderBy('position')->get(['id', 'name']), 'sizes' => Company::SIZES,
             'people' => $company->people->map(fn (Person $p): array => $p->only(['id', 'name', 'job', 'email', 'phone'])),
             'leads' => $this->leads($company->leads), 'timeline' => $timeline->for('company_id', $company->id), 'locked' => (bool) preg_match('/(^|\.)gov\.za$/', (string) $company->domain),
         ]);
@@ -68,7 +68,7 @@ class ClientController
 
     public function saveCompany(Request $request, Company $company): RedirectResponse
     {
-        $d = $request->validate(['name' => 'required|string|max:160', 'domain' => ['nullable', 'string', 'max:120', 'regex:/^[a-z0-9.-]+\.[a-z]{2,}$/i'], 'town' => 'nullable|string|max:120', 'size' => ['nullable', Rule::in(array_keys(Company::SIZES))], 'sector_id' => 'nullable|exists:sectors,id', 'is_public_sector' => 'boolean'], ['domain.regex' => 'Write it like example.co.za, without https://']);
+        $d = $request->validate(['name' => 'required|string|max:160', 'domain' => ['nullable', 'string', 'max:120', 'regex:/^[a-z0-9.-]+\.[a-z]{2,}$/i'], 'town' => 'nullable|string|max:120', 'size' => ['nullable', Rule::in(array_keys(Company::SIZES))], 'sector_id' => 'nullable|exists:sectors,id', 'is_public_sector' => 'boolean', 'billing_address' => 'nullable|string|max:400', 'vat_number' => 'nullable|digits:10'], ['vat_number.digits' => 'A South African VAT number has 10 digits.', 'domain.regex' => 'Write it like example.co.za, without https://']);
         $company->fill([...$d, 'domain' => isset($d['domain']) ? mb_strtolower($d['domain']) : null]);
         $changes = Audit::diff($company, ['name' => 'Name', 'is_public_sector' => 'Public sector', 'size' => 'Size', 'domain' => 'Web address']);
         $company->save();
