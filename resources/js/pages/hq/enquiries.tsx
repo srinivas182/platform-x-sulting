@@ -3,7 +3,7 @@ import HqLayout from '@/layouts/hq';
 import { dayTime, useShared } from '@/lib/shared';
 import { Link, router } from '@inertiajs/react';
 
-type E = { id: number; reference: string; name: string; email: string; phone: string | null; company: string | null; message: string; service: string | null; sector: string | null; source: { landed?: string; from?: string | null; campaign?: string | null; channel?: string | null; page?: string | null } | null; mayMarket: boolean; status: string; when: string; replied: string | null };
+type E = { id: number; reference: string; name: string; email: string; phone: string | null; company: string | null; message: string; service: string | null; sector: string | null; source: { landed?: string; from?: string | null; campaign?: string | null; channel?: string | null; page?: string | null } | null; mayMarket: boolean; status: string; when: string; replied: string | null; result: { href: string; score: number } | null };
 type Props = { enquiries: { data: E[]; next_page_url: string | null; prev_page_url: string | null }; counts: Record<string, number>; statuses: Record<string, string>; status: string };
 
 export default function Enquiries({ enquiries, counts, statuses, status }: Props) {
@@ -18,6 +18,7 @@ export default function Enquiries({ enquiries, counts, statuses, status }: Props
                     <div className="min-w-0"><div className="flex flex-wrap items-center gap-3"><h2 className="text-lg">{e.name}{e.company && `, ${e.company}`}</h2>{e.status === 'new' && <Tag tone="warn">{statuses.new}</Tag>}</div>
                         <p className="text-sm text-muted">{dayTime(e.when)}, {e.reference}{e.service && `. About ${e.service}`}{e.sector && `. ${e.sector}`}</p>
                         <p className="mt-3 max-w-3xl break-words whitespace-pre-line">{e.message}</p>
+                        {e.result && <p className="mt-2"><a className="link" href={e.result.href} target="_blank" rel="noopener">See their result, {e.result.score} out of 100</a></p>}
                         <p className="mt-3 text-sm text-muted">Came {e.source?.campaign ? `from the campaign “${e.source.campaign}”` : e.source?.from ? `from ${e.source.from}` : 'straight to the website'}, wrote from {e.source?.page ?? 'the website'}. {e.mayMarket ? 'Said yes to tips by email.' : 'Did not ask for tips by email.'}</p>
                     </div>
                     <div className="space-y-3"><p className="break-words"><a className="link" href={`mailto:${e.email}?subject=${encodeURIComponent(`Your enquiry ${e.reference}`)}`}>{e.email}</a></p>{e.phone && <p><a className="link" href={`tel:${e.phone.replace(/[^\d+]/g, '')}`}>{e.phone}</a></p>}{can && <Select label="Where is it now?" value={e.status} onChange={(x) => router.put(`/hq/enquiries/${e.id}`, { status: x.target.value }, { preserveScroll: true })}>{Object.entries(statuses).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>}</div>

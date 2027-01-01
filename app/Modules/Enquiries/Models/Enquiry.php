@@ -4,8 +4,10 @@ namespace App\Modules\Enquiries\Models;
 
 use App\Modules\Catalogue\Models\Sector;
 use App\Modules\Catalogue\Models\Service;
+use App\Modules\Checks\Models\CheckResult;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -24,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $created_at
  * @property-read Service|null $service
  * @property-read Sector|null $sector
+ * @property-read CheckResult|null $result
  */
 class Enquiry extends Model
 {
@@ -42,6 +45,12 @@ class Enquiry extends Model
     public function service(): BelongsTo
     {
         return $this->belongsTo(Service::class);
+    }
+
+    /** @return HasOne<CheckResult, $this> */
+    public function result(): HasOne
+    {
+        return $this->hasOne(CheckResult::class);
     }
 
     /** @return BelongsTo<Sector, $this> */

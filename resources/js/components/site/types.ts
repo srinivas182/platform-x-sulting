@@ -1,10 +1,11 @@
 export type Card = { code: string; name: string; href: string; question: string; summary: string; firstStep: string; problem: string; delivery: 'us' | 'partner' | 'joint'; price: string | null; live: boolean };
 export type Problem = { id: string; label: string; question: string; services: Card[] };
 export type Article = { title: string; href: string; summary: string; kind: string; kindId: string; author: string | null; date: string | null; sector: string | null; minutes: number };
+export type CheckCard = { name: string; href: string; question: string; problem: string; count: number };
 export type Sector = { name: string; href: string; summary: string };
 export type Partner = { name: string; field: string; summary: string; website: string | null };
 export type Choice = { code: string; name: string };
-export type SiteData = { problems: Problem[]; sectors: Sector[]; partners: Partner[]; library: Article[]; choices: Choice[] };
+export type SiteData = { problems: Problem[]; sectors: Sector[]; partners: Partner[]; library: Article[]; checks: CheckCard[]; choices: Choice[] };
 export type Meta = { title: string; description: string; url: string; image: string; index: boolean };
 export type Block = { id: string; type: string; title: string; text?: string; button?: string; link?: string; note?: string; tool?: string; items?: { title: string; text: string }[] };
 

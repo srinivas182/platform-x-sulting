@@ -1,7 +1,7 @@
 import { ButtonLink, cx } from '@/components/ui';
 import { Link } from '@inertiajs/react';
 import { Check } from 'lucide-react';
-import { ArticleRow, EnquiryForm, Heading, Hero, MarginTool, Offer, Wide } from './parts';
+import { ArticleRow, CheckList, EnquiryForm, Heading, Hero, MarginTool, Offer, Wide } from './parts';
 import { type Block, type SiteData, tint } from './types';
 
 const sample = [['Price', 35], ['Risk', 50], ['Value', 60], ['Cost', 45], ['Scale', 55]] as const;
@@ -9,7 +9,7 @@ const five = ['var(--color-b-blue)', 'var(--color-b-red)', 'var(--color-b-green)
 
 /** True when a self-filling block has something to show. Visitors never see an empty section. */
 function has(b: Block, d: SiteData) {
-    return ({ problems: d.problems, firststeps: d.problems, sectors: d.sectors, partners: d.partners, library: d.library } as Record<string, unknown[]>)[b.type]?.length !== 0;
+    return ({ problems: d.problems, firststeps: d.problems, sectors: d.sectors, partners: d.partners, library: d.library, checks: d.checks } as Record<string, unknown[]>)[b.type]?.length !== 0;
 }
 
 export function Blocks({ blocks, data, editing }: { blocks: Block[]; data: SiteData; editing?: boolean }) {
@@ -19,7 +19,7 @@ export function Blocks({ blocks, data, editing }: { blocks: Block[]; data: SiteD
     })}</>;
 }
 
-const Empty = ({ type }: { type: string }) => <div className="border-y border-dashed border-field bg-wash px-4 py-8 text-center text-muted">{({ partners: 'Partners will show here once one is signed and agrees to be named.', library: 'The newest published items will show here.' } as Record<string, string>)[type] ?? 'This fills itself when something is live.'}</div>;
+const Empty = ({ type }: { type: string }) => <div className="border-y border-dashed border-field bg-wash px-4 py-8 text-center text-muted">{({ partners: 'Partners will show here once one is signed and agrees to be named.', checks: 'Checks will show here once their scoring is approved and their service is live.', library: 'The newest published items will show here.' } as Record<string, string>)[type] ?? 'This fills itself when something is live.'}</div>;
 
 function One({ b, d, first }: { b: Block; d: SiteData; first: boolean }) {
     const items = b.items ?? [];
@@ -39,6 +39,8 @@ function One({ b, d, first }: { b: Block; d: SiteData; first: boolean }) {
                     </div><figcaption className="mt-6 border-t border-line pt-4 text-sm text-muted">A sample result for an invented company.</figcaption></figure>
                 </Wide></section>
             );
+        case 'checks':
+            return <section className="py-16 sm:py-20"><Wide><Heading title={b.title} text={b.text} /><CheckList checks={d.checks} /></Wide></section>;
         case 'steps':
             return <section className="py-16 sm:py-20"><Wide><Heading title={b.title} text={b.text} /><ol className="mt-10 grid gap-y-8 lg:flex">{items.map((i, n) => <li key={i.title} className="relative border-l-[3px] border-navy pl-6 lg:flex-1 lg:border-t-[3px] lg:border-l-0 lg:pt-5 lg:pr-6 lg:pl-0"><span className="absolute top-1 -left-[10px] size-[17px] rounded-[3px] lg:-top-[10px] lg:left-0" style={{ background: five[n] }} aria-hidden /><h3 className="text-xl">{i.title}</h3>{i.text && <p className="mt-1.5">{i.text}</p>}</li>)}</ol></Wide></section>;
         case 'points':

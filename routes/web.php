@@ -2,6 +2,8 @@
 
 use App\Modules\Audit\HistoryController;
 use App\Modules\Catalogue\Http\CatalogueController;
+use App\Modules\Checks\Http\CheckAdminController;
+use App\Modules\Checks\Http\CheckController;
 use App\Modules\Enquiries\Http\EnquiryController;
 use App\Modules\Enquiries\Http\RememberSource;
 use App\Modules\Hq\TodayController;
@@ -24,9 +26,16 @@ Route::middleware(RememberSource::class)->group(function (): void {
     Route::get('sectors/{slug}', [SiteController::class, 'sector']);
     Route::get('insights', [SiteController::class, 'insights']);
     Route::get('insights/{slug}', [SiteController::class, 'article']);
+    Route::get('checks', [CheckController::class, 'index'])->name('checks');
+    Route::get('checks/{slug}', [CheckController::class, 'show']);
+    Route::get('results/{token}', [CheckController::class, 'result'])->name('result');
     Route::get('contact', [SiteController::class, 'contact']);
 });
 Route::post('enquiry', [EnquiryController::class, 'store'])->middleware('throttle:forms');
+Route::post('checks/{slug}', [CheckController::class, 'finish'])->middleware('throttle:checks');
+Route::post('checks/{slug}/reached', [CheckController::class, 'reached'])->middleware('throttle:steps');
+Route::post('results/{token}', [CheckController::class, 'claim'])->middleware('throttle:forms');
+Route::get('results/{token}/report.pdf', [CheckController::class, 'report'])->middleware('throttle:checks');
 Route::get('sitemap.xml', [SiteController::class, 'sitemap']);
 Route::get('robots.txt', [SiteController::class, 'robots']);
 
@@ -80,6 +89,13 @@ Route::middleware(['auth', 'staff'])->prefix('hq')->name('hq.')->group(function 
         Route::post('library/{article}/publish', [LibraryController::class, 'publish'])->name('library.publish');
         Route::post('library/{article}/unpublish', [LibraryController::class, 'unpublish'])->name('library.unpublish');
     });
+    Route::get('checks', [CheckAdminController::class, 'index'])->middleware('allow:catalogue.view')->name('checks');
+    Route::middleware('allow:checks.edit')->group(function (): void {
+        Route::get('checks/{check}', [CheckAdminController::class, 'edit'])->name('checks.edit');
+        Route::put('checks/{check}', [CheckAdminController::class, 'save'])->name('checks.save');
+        Route::post('checks/{check}/try', [CheckAdminController::class, 'try'])->name('checks.try');
+    });
+    Route::post('checks/{check}/approve', [CheckAdminController::class, 'approve'])->middleware('allow:checks.approve')->name('checks.approve');
     Route::get('services', [CatalogueController::class, 'index'])->middleware('allow:catalogue.view')->name('services');
     Route::middleware('allow:catalogue.edit')->group(function (): void {
         Route::put('services/{service}', [CatalogueController::class, 'update'])->name('services.update');

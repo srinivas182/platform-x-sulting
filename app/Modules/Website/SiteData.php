@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Catalogue\Models\Partner;
 use App\Modules\Catalogue\Models\Sector;
 use App\Modules\Catalogue\Models\Service;
+use App\Modules\Checks\Models\Check;
 use App\Modules\Identity\Permission;
 use App\Modules\Website\Models\Article;
 use Illuminate\Support\Collection;
@@ -75,6 +76,14 @@ final class SiteData
     }
 
     /** @return list<array<string, mixed>> */
+    public function checks(): array
+    {
+        return array_values(Check::query()->live()->with(['service', 'version'])->get()->sortBy('service.position')->map(fn (Check $c): array => [
+            'name' => $c->name, 'href' => "/checks/{$c->slug}", 'question' => $c->service->question, 'problem' => $c->service->problem, 'service' => $c->service_id, 'count' => count($c->version->definition['questions'] ?? []),
+        ])->all());
+    }
+
+    /** @return list<array<string, mixed>> */
     public function partners(): array
     {
         return array_values(Partner::query()->shown()->orderBy('name')->get()->map(fn (Partner $p): array => ['name' => $p->name, 'field' => $p->field, 'summary' => $p->summary, 'website' => $p->website])->all());
@@ -84,7 +93,7 @@ final class SiteData
     public function forBlocks(): array
     {
         return [
-            'problems' => $this->problems(), 'sectors' => $this->sectors(), 'partners' => $this->partners(), 'library' => $this->articles(),
+            'problems' => $this->problems(), 'sectors' => $this->sectors(), 'partners' => $this->partners(), 'library' => $this->articles(), 'checks' => $this->checks(),
             'choices' => $this->services()->map(fn (Service $s): array => ['code' => $s->code, 'name' => $s->name])->values()->all(),
         ];
     }
