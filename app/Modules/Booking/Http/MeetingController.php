@@ -12,6 +12,7 @@ use App\Modules\Booking\Models\Host;
 use App\Modules\Booking\Slots;
 use App\Modules\Catalogue\Models\Sector;
 use App\Modules\Catalogue\Models\Service;
+use App\Modules\Crm\Intake;
 use App\Modules\Identity\Permission;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -39,7 +40,7 @@ class MeetingController
         ]);
     }
 
-    public function outcome(Request $request, Booking $booking): RedirectResponse
+    public function outcome(Request $request, Intake $intake, Booking $booking): RedirectResponse
     {
         $this->check($request, $booking);
         $data = $request->validate(['status' => ['required', Rule::in(['attended', 'missed'])], 'next_step' => 'nullable|required_if:status,attended|string|max:300', 'next_on' => 'nullable|date_format:Y-m-d'], ['next_step.required_if' => 'Say what happens next, even if it is nothing.']);
@@ -48,8 +49,8 @@ class MeetingController
         }
         $first = $booking->status === 'booked';
         $booking->update(['status' => $data['status'], 'next_step' => $data['next_step'] ?? null, 'next_on' => $data['next_on'] ?? null]);
-        if ($data['status'] === 'attended' && $booking->enquiry->status === 'new') {
-            $booking->enquiry->update(['status' => 'talking', 'first_reply_at' => $booking->enquiry->first_reply_at ?? now()]);
+        if ($data['status'] === 'attended') {
+            $intake->agreed($booking);
         }
         if ($data['status'] === 'missed' && $first) {
             rescue(fn () => Mail::to($booking->enquiry->email)->queue(new BookingMail($booking->id, 'missed')));
@@ -148,7 +149,7 @@ class MeetingController
         $e = $b->enquiry;
 
         return ['id' => $b->id, 'reference' => $b->reference, 'start' => $b->starts_at->toIso8601String(), 'mode' => $b->mode, 'language' => $b->language, 'with' => $b->host->user->name, 'status' => $b->status, 'started' => ! $b->starts_at->isFuture(), 'moves' => $b->moves, 'reason' => $b->cancel_reason, 'next' => $b->next_step, 'nextOn' => $b->next_on?->format('Y-m-d'), 'join' => $b->mode === 'video' ? $b->host->meet_url : null,
-            'name' => $e->name, 'company' => $e->company, 'email' => $e->email, 'phone' => $e->phone, 'message' => $e->message, 'service' => $e->service?->name, 'result' => $e->result ? ['href' => "/results/{$e->result->token}", 'score' => $e->result->result['score']] : null];
+            'name' => $e->name, 'company' => $e->company, 'email' => $e->email, 'phone' => $e->phone, 'message' => $e->message, 'lead' => $e->lead_id, 'service' => $e->service?->name, 'result' => $e->result ? ['href' => "/results/{$e->result->token}", 'score' => $e->result->result['score']] : null];
     }
 
     private function seesAll(User $me): bool

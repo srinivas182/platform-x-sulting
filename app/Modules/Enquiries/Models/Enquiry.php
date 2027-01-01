@@ -21,8 +21,10 @@ use Illuminate\Support\Carbon;
  * @property array<string, string|null> $source
  * @property bool $may_market
  * @property string $consent_text
- * @property string $status
- * @property Carbon|null $first_reply_at
+ * @property int|null $lead_id
+ * @property int|null $person_id
+ * @property int|null $service_id
+ * @property int|null $sector_id
  * @property Carbon $created_at
  * @property-read Service|null $service
  * @property-read Sector|null $sector
@@ -30,15 +32,13 @@ use Illuminate\Support\Carbon;
  */
 class Enquiry extends Model
 {
-    public const array STATUSES = ['new' => 'New', 'talking' => 'Talking', 'won' => 'Client', 'closed' => 'Closed'];
-
     protected $guarded = [];
 
-    protected $attributes = ['status' => 'new', 'first_reply_at' => null];
+    protected $attributes = ['lead_id' => null, 'person_id' => null, 'service_id' => null, 'sector_id' => null, 'phone' => null, 'company' => null];
 
     protected function casts(): array
     {
-        return ['source' => 'array', 'may_market' => 'boolean', 'first_reply_at' => 'datetime'];
+        return ['source' => 'array', 'may_market' => 'boolean'];
     }
 
     /** @return BelongsTo<Service, $this> */

@@ -22,6 +22,6 @@ class EnquiryMail extends Mailable implements ShouldQueue
 
     public function content(): Content
     {
-        return new Content(htmlString: '<p>Someone has asked for help on the website.</p><p><a href="'.e(route('hq.enquiries')).'">Open the enquiry in HQ</a></p>');
+        return new Content(htmlString: '<p>Someone has asked for help on the website.</p><p><a href="'.e(route('hq.leads')).'">Open your leads in HQ</a></p>');
     }
 }
