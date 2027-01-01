@@ -55,9 +55,9 @@ enum Role: string
     {
         return match ($this) {
             self::Admin => Permission::cases(),
-            self::Marketing => [Permission::HqAccess, Permission::ContentView, Permission::ContentEdit, Permission::CatalogueView, Permission::LeadsView, Permission::CampaignsView, Permission::CampaignsEdit, Permission::WorkflowsView, Permission::WorkflowsEdit],
-            self::Sales => [Permission::HqAccess, Permission::ContentView, Permission::CatalogueView, Permission::LeadsView, Permission::LeadsEdit, Permission::MeetingsView, Permission::ProposalsEdit, Permission::BillingView, Permission::EngagementsView, Permission::ReferralsView, Permission::AgentsView, Permission::CampaignsView, Permission::WorkflowsView, Permission::WorkflowsEdit],
-            self::Finance => [Permission::HqAccess, Permission::CatalogueView, Permission::SettingsView, Permission::HistoryMoney, Permission::BillingView, Permission::BillingEdit, Permission::EngagementsView, Permission::ReferralsView, Permission::ReferralsReview, Permission::CommissionsView, Permission::CommissionsPrepare],
+            self::Marketing => [Permission::HqAccess, Permission::ContentView, Permission::ContentEdit, Permission::CatalogueView, Permission::LeadsView, Permission::CampaignsView, Permission::CampaignsEdit, Permission::WorkflowsView, Permission::WorkflowsEdit, Permission::ReportsMarketing],
+            self::Sales => [Permission::HqAccess, Permission::ContentView, Permission::CatalogueView, Permission::LeadsView, Permission::LeadsEdit, Permission::MeetingsView, Permission::ProposalsEdit, Permission::BillingView, Permission::EngagementsView, Permission::ReferralsView, Permission::AgentsView, Permission::CampaignsView, Permission::WorkflowsView, Permission::WorkflowsEdit, Permission::ReportsSales],
+            self::Finance => [Permission::HqAccess, Permission::CatalogueView, Permission::SettingsView, Permission::HistoryMoney, Permission::BillingView, Permission::BillingEdit, Permission::EngagementsView, Permission::ReferralsView, Permission::ReferralsReview, Permission::CommissionsView, Permission::CommissionsPrepare, Permission::ReportsFinance, Permission::ReportsDelivery],
             self::Consultant => [Permission::HqAccess, Permission::CatalogueView, Permission::ChecksEdit, Permission::ChecksApprove, Permission::MeetingsView, Permission::ProposalsDraft, Permission::EngagementsWork],
             self::Partner, self::Agent, self::Affiliate, self::Client => [],
         };

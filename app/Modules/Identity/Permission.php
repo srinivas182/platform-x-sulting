@@ -36,6 +36,11 @@ enum Permission: string
     case WorkflowsView = 'workflows.view';
     case WorkflowsEdit = 'workflows.edit';
     case WorkflowsApprove = 'workflows.approve';
+    case ReportsFounder = 'reports.founder';
+    case ReportsSales = 'reports.sales';
+    case ReportsMarketing = 'reports.marketing';
+    case ReportsFinance = 'reports.finance';
+    case ReportsDelivery = 'reports.delivery';
     case LeadsTransfer = 'leads.transfer';
     case MeetingsView = 'meetings.view';
     case MeetingsManage = 'meetings.manage';
@@ -80,6 +85,11 @@ enum Permission: string
             self::WorkflowsView => 'See workflows',
             self::WorkflowsEdit => 'Build and test workflows',
             self::WorkflowsApprove => 'Switch workflows on and decide their open steps',
+            self::ReportsFounder => 'See the founder report',
+            self::ReportsSales => 'See the sales report',
+            self::ReportsMarketing => 'See the marketing report',
+            self::ReportsFinance => 'See the finance report',
+            self::ReportsDelivery => 'See the client work report',
             self::LeadsTransfer => 'Import and download contacts',
             self::MeetingsView => 'Take meetings',
             self::MeetingsManage => 'Set everyone’s meeting times',

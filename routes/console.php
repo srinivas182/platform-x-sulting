@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Assistant\Models\Chat;
 use App\Modules\Billing\ConfirmPayment;
 use App\Modules\Billing\Invoicing;
 use App\Modules\Billing\Models\Invoice;
@@ -26,6 +27,9 @@ use App\Modules\Engagements\Models\Template;
 use App\Modules\Identity\Models\Invitation;
 use App\Modules\Identity\Role;
 use App\Modules\Identity\Services\InvitePerson;
+use App\Modules\Reports\Http\ReportController;
+use App\Modules\Reports\Models\ReportMail;
+use App\Modules\Reports\ReportMailer;
 use App\Modules\Settings\Models\SettingValue;
 use App\Modules\Settings\Settings;
 use App\Modules\Sharing\Models\Card;
@@ -183,3 +187,26 @@ Artisan::command('messages:tick', function (Sender $sender, Runner $runner): int
     return 0;
 })->purpose('Start planned campaigns and continue workflows');
 Schedule::command('messages:tick')->everyMinute()->withoutOverlapping();
+
+/** Sends each report on its day, only to people who may still see it. */
+Artisan::command('reports:send', function (): int {
+    foreach (ReportMail::query()->with('user')->where('next_on', '<=', now('Africa/Johannesburg')->toDateString())->get() as $r) {
+        if ($r->user->suspended_at === null && in_array($r->view, ReportController::views($r->user), true)) {
+            Mail::to($r->user->email)->queue(new ReportMailer($r->user_id, $r->view, $r->every));
+            $r->update(['next_on' => ReportController::next($r->every)->toDateString()]);
+        } else {
+            $r->delete();
+        }
+    }
+
+    return 0;
+})->purpose('Email the reports people asked for');
+Schedule::command('reports:send')->dailyAt('05:00')->withoutOverlapping();
+
+/** Talks with the assistant are kept for the agreed time and then deleted. */
+Artisan::command('assistant:clean', function (Settings $settings): int {
+    Chat::query()->where('updated_at', '<', now()->subDays((int) $settings->get('assistant.keep_days')))->delete();
+
+    return 0;
+})->purpose('Delete old talks with the assistant');
+Schedule::command('assistant:clean')->daily();

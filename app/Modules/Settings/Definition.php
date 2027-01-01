@@ -24,6 +24,7 @@ final readonly class Definition
             'money' => ['required', 'numeric', 'min:0', 'max:100000000', 'decimal:0,2'],
             'days', 'months', 'minutes', 'number' => ['required', 'integer', 'min:0', "max:{$this->max}"],
             'email' => ['required', 'email', 'max:190'],
+            'switch' => ['required', 'in:on,off'],
             'optional' => ['nullable', 'string', 'max:200'],
             'notes' => ['nullable', 'string', 'max:400'],
             'vat' => ['nullable', 'digits:10'],
@@ -48,6 +49,7 @@ final readonly class Definition
             'money' => 'R'.number_format(((int) $value) / 100, ((int) $value) % 100 === 0 ? 0 : 2, '.', ','),
             'percent' => rtrim(rtrim(number_format((float) $value, 2, '.', ''), '0'), '.').'%',
             'days', 'months', 'minutes' => $value.' '.((int) $value === 1 ? rtrim($this->type, 's') : $this->type),
+            'switch' => $value === 'on' ? 'On' : 'Off',
             'optional', 'notes', 'vat' => trim((string) $value) === '' ? 'Empty' : (string) $value,
             default => (string) $value,
         };

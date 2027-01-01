@@ -3,6 +3,8 @@
 use App\Models\User;
 use App\Modules\Agents\Http\AgentController;
 use App\Modules\Agents\Http\AgentPortalController;
+use App\Modules\Assistant\Http\ChatController;
+use App\Modules\Assistant\Http\ReviewController;
 use App\Modules\Audit\HistoryController;
 use App\Modules\Billing\Http\ClientBillingController;
 use App\Modules\Billing\Http\InvoiceController;
@@ -28,11 +30,13 @@ use App\Modules\Identity\Http\PeopleController;
 use App\Modules\Identity\Http\TwoStepController;
 use App\Modules\Integrations\Http\IntegrationController;
 use App\Modules\Messaging\Http\MessageController;
+use App\Modules\Reports\Http\ReportController;
 use App\Modules\Settings\Http\SettingsController;
 use App\Modules\Sharing\CardImage;
 use App\Modules\Sharing\Http\ShareController;
 use App\Modules\Sharing\Http\ShareLibraryController;
 use App\Modules\Sharing\Http\SharePortalController;
+use App\Modules\Website\Http\CountView;
 use App\Modules\Website\Http\LibraryController;
 use App\Modules\Website\Http\PageController;
 use App\Modules\Website\Http\SiteController;
@@ -41,7 +45,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::middleware(RememberSource::class)->group(function (): void {
+Route::middleware([CountView::class, RememberSource::class])->group(function (): void {
     Route::get('/', [SiteController::class, 'page'])->name('home');
     Route::get('services', [SiteController::class, 'services']);
     Route::get('services/{slug}', [SiteController::class, 'service']);
@@ -85,6 +89,10 @@ Route::middleware('throttle:forms')->group(function (): void {
     Route::post('invoices/{token}/pay', [ClientBillingController::class, 'pay']);
     Route::post('invoices/{token}/proof', [ClientBillingController::class, 'proof']);
 });
+Route::get('chat', [ChatController::class, 'site'])->middleware('throttle:60,1');
+Route::post('chat', [ChatController::class, 'say'])->middleware('throttle:chat');
+Route::post('chat/person', [ChatController::class, 'person'])->middleware('throttle:forms');
+Route::post('chat/messages/{message}', [ChatController::class, 'helped'])->middleware('throttle:60,1');
 Route::get('go/{token}', [MessageController::class, 'go'])->where('token', '[A-Za-z0-9]{40}');
 Route::get('stop/{token}', [MessageController::class, 'stopPage'])->where('token', '[A-Za-z0-9]{40}');
 Route::post('stop/{token}', [MessageController::class, 'stop'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1');
@@ -300,6 +308,25 @@ Route::middleware(['auth', 'staff'])->prefix('hq')->name('hq.')->group(function 
     });
     Route::put('agent-claims/{claim}', [AgentController::class, 'claim'])->middleware('allow:agents.manage')->name('agents.claim');
     Route::put('leads/{lead}/agent', [AgentController::class, 'assign'])->middleware('allow:leads.edit')->name('leads.agent');
+    Route::get('ask', [ChatController::class, 'desk'])->middleware('allow:hq.access')->name('ask');
+    Route::post('ask', [ChatController::class, 'ask'])->middleware(['allow:hq.access', 'throttle:30,1'])->name('ask.say');
+    Route::middleware('allow:content.edit')->group(function (): void {
+        Route::get('assistant', [ReviewController::class, 'index'])->name('assistant');
+        Route::post('assistant/answers', [ReviewController::class, 'save'])->name('assistant.write');
+        Route::put('assistant/answers/{answer}', [ReviewController::class, 'save'])->name('assistant.change');
+        Route::post('assistant/messages/{message}/fine', [ReviewController::class, 'fine'])->name('assistant.fine');
+    });
+    Route::post('assistant/answers/{answer}/approve', [ReviewController::class, 'approve'])->middleware('allow:content.publish')->name('assistant.approve');
+    Route::delete('assistant/answers/{answer}', [ReviewController::class, 'remove'])->middleware('allow:content.publish')->name('assistant.remove');
+    Route::middleware('allow:hq.access')->group(function (): void {
+        // Each report has its own permission. The controller checks it for every report and every number.
+        Route::get('reports', [ReportController::class, 'index'])->name('reports');
+        Route::get('reports.csv', [ReportController::class, 'csv'])->name('reports.csv');
+        Route::get('reports.pdf', [ReportController::class, 'pdf'])->name('reports.pdf');
+        Route::put('reports/mail', [ReportController::class, 'mail'])->name('reports.mail');
+        Route::get('reports/{key}', [ReportController::class, 'show'])->name('reports.show');
+    });
+    Route::post('costs', [ReportController::class, 'cost'])->middleware('allow:billing.edit')->name('costs');
     Route::middleware('allow:campaigns.view')->group(function (): void {
         Route::get('campaigns', [CampaignController::class, 'index'])->name('campaigns');
         Route::get('campaigns/{campaign}', [CampaignController::class, 'show'])->name('campaigns.show');
@@ -400,4 +427,4 @@ Route::middleware(['auth', 'staff'])->prefix('hq')->name('hq.')->group(function 
 });
 
 // Pages made in HQ. Last, so they can never take the address of something above.
-Route::get('{slug}', [SiteController::class, 'page'])->where('slug', '(?!home$)[a-z0-9-]+')->middleware(RememberSource::class)->name('site.page');
+Route::get('{slug}', [SiteController::class, 'page'])->where('slug', '(?!home$)[a-z0-9-]+')->middleware([CountView::class, RememberSource::class])->name('site.page');
