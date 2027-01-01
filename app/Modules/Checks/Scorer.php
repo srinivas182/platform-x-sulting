@@ -171,7 +171,9 @@ final class Scorer
         }
         if ($v['kind'] === 'product') {
             [$each, $many] = [$num('base'), $num('spent')];
-            $base = (float) $each * (float) $many * $v['times'];
+            // A slider in percent is a share of the amount, not a number of times.
+            $share = array_any($d['questions'], fn (array $q): bool => $q['id'] === $v['spent'] && $q['unit'] === '%') ? 100 : 1;
+            $base = (float) $each * (float) $many * $v['times'] / $share;
 
             return $base > 0 ? ['low' => self::neat($base * $v['low'] / 100), 'high' => self::neat($base * $v['high'] / 100), 'title' => $v['title'], 'text' => $v['text'], 'assumptions' => $v['assumptions']] : [];
         }
