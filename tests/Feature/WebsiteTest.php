@@ -192,13 +192,6 @@ test('robots are dropped quietly and people are limited', function () {
     expect($send()->getStatusCode())->not->toBe(200)->and(Enquiry::query()->count())->toBe(4);
 });
 
-test('sales can work an enquiry and marketing can only read it', function () {
-    $e = Enquiry::create(['reference' => 'E-1', 'name' => 'N', 'email' => 'n@example.com', 'message' => 'Hi', 'source' => [], 'may_market' => false, 'consent_text' => 'x']);
-    $this->actingAs(staff('marketing'))->put("/hq/enquiries/{$e->id}", ['status' => 'talking'])->assertForbidden();
-    $this->actingAs(staff('sales'))->put("/hq/enquiries/{$e->id}", ['status' => 'talking'])->assertSessionHasNoErrors();
-    expect($e->fresh()->first_reply_at)->not->toBeNull();
-});
-
 test('the site map lists only what is live, and test sites stay out of Google', function () {
     publish('about');
     $s = Service::query()->firstOrFail();
@@ -209,8 +202,8 @@ test('the site map lists only what is live, and test sites stay out of Google', 
 test('the website screens open for the right people only', function (string $url, string $role, int $status) {
     $this->actingAs(staff($role))->get($url)->assertStatus($status);
 })->with([
-    ['/hq/website', 'marketing', 200], ['/hq/library', 'marketing', 200], ['/hq/services', 'finance', 200], ['/hq/enquiries', 'sales', 200],
-    ['/hq/website', 'finance', 403], ['/hq/enquiries', 'finance', 403],
+    ['/hq/website', 'marketing', 200], ['/hq/library', 'marketing', 200], ['/hq/services', 'finance', 200], ['/hq/leads', 'sales', 200],
+    ['/hq/website', 'finance', 403], ['/hq/leads', 'finance', 403],
 ]);
 
 test('the editor, preview and every public screen open', function () {

@@ -2,6 +2,12 @@
 
 namespace App\Providers;
 
+use App\Modules\Booking\Models\Booking;
+use App\Modules\Checks\Models\CheckResult;
+use App\Modules\Crm\Intake;
+use App\Modules\Crm\LeadScore;
+use App\Modules\Crm\Models\Lead;
+use App\Modules\Enquiries\Models\Enquiry;
 use App\Modules\Integrations\Connection;
 use App\Modules\Settings\Settings;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -31,6 +37,19 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('checks', fn (Request $r) => Limit::perMinute(10)->by($r->ip()));
         RateLimiter::for('steps', fn (Request $r) => Limit::perMinute(60)->by($r->ip()));
         RateLimiter::for('forms', fn (Request $r) => [Limit::perMinute(5)->by($r->ip()), Limit::perDay(40)->by($r->ip())]);
+
+        // The website, checks and bookings all feed one client record.
+        Enquiry::created(fn (Enquiry $e) => app(Intake::class)->take($e));
+        CheckResult::saved(function (CheckResult $r): void {
+            if ($r->enquiry_id !== null && $r->wasChanged(['enquiry_id', 'opens'])) {
+                Lead::query()->whereHas('enquiries', fn ($q) => $q->whereKey($r->enquiry_id))->get()->each(LeadScore::refresh(...));
+            }
+        });
+        Booking::saved(function (Booking $b): void {
+            if ($b->wasRecentlyCreated || $b->wasChanged('status')) {
+                app(Intake::class)->booked($b);
+            }
+        });
 
         // Mail uses the server connected in HQ, so nobody edits files to set it up.
         Event::listen(JobProcessing::class, function (): void {

@@ -77,6 +77,10 @@ class CheckController
     {
         $r = $this->find($token);
         $check = $r->version->check;
+        // Staff looking at a result must not make the person look keen.
+        if (! auth()->check()) {
+            $r->increment('opens');
+        }
 
         return Inertia::render('site/result', [
             'result' => $r->result, 'token' => $r->token, 'claimed' => $r->enquiry_id !== null,

@@ -6,6 +6,9 @@ use App\Modules\Booking\Http\MeetingController;
 use App\Modules\Catalogue\Http\CatalogueController;
 use App\Modules\Checks\Http\CheckAdminController;
 use App\Modules\Checks\Http\CheckController;
+use App\Modules\Crm\Http\ClientController;
+use App\Modules\Crm\Http\LeadController;
+use App\Modules\Crm\Http\TransferController;
 use App\Modules\Enquiries\Http\EnquiryController;
 use App\Modules\Enquiries\Http\RememberSource;
 use App\Modules\Hq\TodayController;
@@ -72,8 +75,35 @@ Route::middleware(['auth', 'staff'])->prefix('hq')->name('hq.')->group(function 
         Route::delete('invitations/{invitation}', [PeopleController::class, 'withdraw'])->name('invitations.withdraw');
     });
 
-    Route::get('enquiries', [EnquiryController::class, 'index'])->middleware('allow:leads.view')->name('enquiries');
-    Route::put('enquiries/{enquiry}', [EnquiryController::class, 'update'])->middleware('allow:leads.edit')->name('enquiries.update');
+    Route::middleware('allow:leads.view')->group(function (): void {
+        Route::get('leads', [LeadController::class, 'index'])->name('leads');
+        Route::get('leads/{lead}', [LeadController::class, 'show'])->name('leads.show');
+        Route::get('files/{activity}', [LeadController::class, 'file'])->name('files');
+        Route::get('clients', [ClientController::class, 'index'])->name('clients');
+        Route::get('clients/companies/{company}', [ClientController::class, 'company'])->name('companies.show');
+        Route::get('clients/people/{person}', [ClientController::class, 'person'])->name('people-list.show');
+    });
+    Route::middleware('allow:leads.edit')->group(function (): void {
+        Route::post('leads', [LeadController::class, 'store'])->name('leads.store');
+        Route::put('leads/{lead}', [LeadController::class, 'update'])->name('leads.update');
+        Route::put('leads/{lead}/stage', [LeadController::class, 'stage'])->name('leads.stage');
+        Route::post('leads/{lead}/log', [LeadController::class, 'log'])->name('leads.log');
+        Route::post('leads/{lead}/tasks', [LeadController::class, 'task'])->name('leads.task');
+        Route::post('leads/{lead}/files', [LeadController::class, 'upload'])->name('leads.upload');
+        Route::put('tasks/{activity}', [LeadController::class, 'done'])->name('tasks.done');
+        Route::put('clients/companies/{company}', [ClientController::class, 'saveCompany'])->name('companies.save');
+        Route::put('clients/people/{person}', [ClientController::class, 'savePerson'])->name('people-list.save');
+        Route::get('duplicates', [ClientController::class, 'duplicates'])->name('duplicates');
+        Route::post('duplicates/merge', [ClientController::class, 'merge'])->name('duplicates.merge');
+        Route::post('duplicates/different', [ClientController::class, 'different'])->name('duplicates.different');
+        Route::post('duplicates/{id}/undo', [ClientController::class, 'undo'])->whereNumber('id')->name('duplicates.undo');
+    });
+    Route::middleware('allow:leads.transfer')->group(function (): void {
+        Route::get('transfer', [TransferController::class, 'index'])->name('transfer');
+        Route::post('transfer/preview', [TransferController::class, 'preview'])->name('transfer.preview');
+        Route::post('transfer/import', [TransferController::class, 'import'])->name('transfer.import');
+        Route::get('transfer/export', [TransferController::class, 'export'])->name('transfer.export');
+    });
 
     Route::middleware('allow:meetings.view')->group(function (): void {
         Route::get('meetings', [MeetingController::class, 'index'])->name('meetings');

@@ -13,6 +13,7 @@ use App\Modules\Checks\Models\Check;
 use App\Modules\Checks\Models\CheckResult;
 use App\Modules\Checks\ReportMail;
 use App\Modules\Checks\Scorer;
+use App\Modules\Crm\Models\Lead;
 use App\Modules\Enquiries\Models\Enquiry;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
@@ -232,7 +233,8 @@ test('the result of a call is recorded, and a missed one invites them back once'
     $this->put("/hq/meetings/{$b->id}", ['status' => 'missed']);
     expect(Mail::queued(BookingMail::class, fn (BookingMail $m): bool => $m->kind === 'missed'))->toHaveCount(1);
     $this->put("/hq/meetings/{$b->id}", ['status' => 'attended', 'next_step' => 'Send proposal', 'next_on' => '2027-02-10'])->assertSessionHasNoErrors();
-    expect($b->enquiry->fresh()->status)->toBe('talking');
+    $lead = Lead::query()->with('next')->firstOrFail();
+    expect($lead->stage)->toBe('meeting')->and($lead->next?->body)->toBe('Send proposal')->and($lead->next?->due_on?->format('Y-m-d'))->toBe('2027-02-10');
 });
 
 test('every message reads properly', function (string $kind) {
@@ -275,7 +277,7 @@ test('the hours estimate is a plain multiplication', function () {
 test('no screen replaces the signed-in person with its own data', function () {
     $this->artisan('site:install');
     $this->actingAs(staff());
-    foreach (['/hq', '/hq/meetings', '/hq/meeting-times', '/hq/enquiries', '/hq/checks', '/hq/checks/1', '/hq/services', '/hq/library', '/hq/website', '/hq/people', '/hq/settings', '/hq/integrations', '/hq/history'] as $url) {
+    foreach (['/hq', '/hq/meetings', '/hq/meeting-times', '/hq/leads', '/hq/clients', '/hq/clients?tab=people', '/hq/duplicates', '/hq/transfer', '/hq/checks', '/hq/checks/1', '/hq/services', '/hq/library', '/hq/website', '/hq/people', '/hq/settings', '/hq/integrations', '/hq/history'] as $url) {
         $check = str_replace('/1', '/'.Check::query()->value('id'), $url);
         $this->get($check)->assertOk()->assertInertia(fn (Assert $p) => $p->has('me.can')->has('brand.name'));
     }

@@ -10,6 +10,9 @@ use App\Modules\Catalogue\Models\Service;
 use App\Modules\Checks\Definition;
 use App\Modules\Checks\Models\Check;
 use App\Modules\Checks\Models\CheckResult;
+use App\Modules\Crm\LeadAlertMail;
+use App\Modules\Crm\Needs;
+use App\Modules\Crm\WorkingTime;
 use App\Modules\Identity\Models\Invitation;
 use App\Modules\Identity\Role;
 use App\Modules\Identity\Services\InvitePerson;
@@ -95,3 +98,22 @@ Artisan::command('calendars:read', function (CalendarReader $reader): int {
     return 0;
 })->purpose('Read busy times from linked calendars');
 Schedule::command('calendars:read')->everyTenMinutes()->withoutOverlapping();
+
+/** Tells the owner after one working hour and the administrators after four. Each message goes once. */
+Artisan::command('leads:alert', function (Needs $needs): int {
+    $admins = User::query()->whereNull('suspended_at')->whereJsonContains('roles', Role::Admin->value)->pluck('email');
+    foreach ($needs->waiting()->with('owner')->whereNull('escalated_at')->get() as $lead) {
+        $waited = WorkingTime::minutes($lead->created_at, now());
+        if ($waited >= 240) {
+            $lead->update(['escalated_at' => now(), 'alerted_at' => $lead->alerted_at ?? now()]);
+            $admins->each(fn (string $to) => Mail::to($to)->queue(new LeadAlertMail($lead->id, $lead->reference, true)));
+        } elseif ($waited >= 60 && $lead->alerted_at === null) {
+            $lead->update(['alerted_at' => now()]);
+            $sales = $lead->owner ? collect([$lead->owner->email]) : User::query()->whereNull('suspended_at')->whereJsonContains('roles', Role::Sales->value)->pluck('email');
+            ($sales->isEmpty() ? $admins : $sales)->each(fn (string $to) => Mail::to($to)->queue(new LeadAlertMail($lead->id, $lead->reference, false)));
+        }
+    }
+
+    return 0;
+})->purpose('Tell people about hot leads that are waiting');
+Schedule::command('leads:alert')->everyTenMinutes()->withoutOverlapping();

@@ -2,11 +2,11 @@ import { Button, ButtonLink, cx, Dialog, Empty, Field, Tag } from '@/components/
 import HqLayout from '@/layouts/hq';
 import { day, useShared } from '@/lib/shared';
 import { clock, longDay } from '@/lib/times';
-import { router, useForm } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import { CircleAlert } from 'lucide-react';
 import { useState } from 'react';
 
-type M = { id: number; reference: string; start: string; mode: string; language: string; with: string; status: 'booked' | 'attended' | 'missed' | 'cancelled'; started: boolean; moves: number; reason: string | null; next: string | null; nextOn: string | null; join: string | null; name: string; company: string | null; email: string; phone: string | null; message: string; service: string | null; result: { href: string; score: number } | null };
+type M = { id: number; reference: string; start: string; mode: string; language: string; with: string; status: 'booked' | 'attended' | 'missed' | 'cancelled'; started: boolean; moves: number; reason: string | null; next: string | null; nextOn: string | null; join: string | null; name: string; company: string | null; email: string; phone: string | null; message: string; lead: number | null; service: string | null; result: { href: string; score: number } | null };
 type Props = { waiting: M[]; coming: M[]; past: M[]; mine: { active: boolean; stale: boolean }; all: boolean; hosts: { id: number; name: string; active: boolean; stale: boolean }[] };
 
 export default function Meetings({ waiting, coming, past, mine: me, all, hosts }: Props) {
@@ -31,10 +31,11 @@ export default function Meetings({ waiting, coming, past, mine: me, all, hosts }
 }
 
 function Row({ m, act, all }: { m: M; act: React.ReactNode; all: boolean }) {
+    const canLead = useShared().me?.can.includes('leads.view');
     return (
         <li className="panel grid gap-x-7 gap-y-4 p-5 sm:p-6 lg:grid-cols-[170px_1fr_auto]">
             <div><p className="font-display text-2xl leading-tight font-semibold text-navy">{clock(m.start)}</p><p>{longDay(m.start)}</p></div>
-            <div className="min-w-0"><div className="flex flex-wrap items-center gap-2.5"><h3 className="text-lg">{m.name}{m.company && `, ${m.company}`}</h3>{m.status === 'attended' && <Tag tone="good">We spoke</Tag>}{m.status === 'missed' && <Tag tone="warn">Missed</Tag>}{m.status === 'cancelled' && <Tag>Cancelled</Tag>}</div>
+            <div className="min-w-0"><div className="flex flex-wrap items-center gap-2.5"><h3 className="text-lg">{m.lead && canLead ? <Link href={`/hq/leads/${m.lead}`} className="hover:underline">{m.name}{m.company && `, ${m.company}`}</Link> : <>{m.name}{m.company && `, ${m.company}`}</>}</h3>{m.status === 'attended' && <Tag tone="good">We spoke</Tag>}{m.status === 'missed' && <Tag tone="warn">Missed</Tag>}{m.status === 'cancelled' && <Tag>Cancelled</Tag>}</div>
                 <p className="text-sm text-muted">{m.mode === 'video' ? 'Video call' : 'Phone call'}, {m.language}{all && `, with ${m.with}`}{m.service && `. About ${m.service}`}{m.moves > 0 && `. Moved ${m.moves === 1 ? 'once' : `${m.moves} times`}`}</p>
                 {m.next ? <p className="mt-2"><b>Next:</b> {m.next}{m.nextOn && `, by ${day(m.nextOn)}`}</p> : <p className="mt-2 line-clamp-3 max-w-2xl">{m.message}</p>}{m.reason && <p className="mt-2 text-muted">Why: {m.reason}</p>}
                 <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1">{m.phone && <a className="link" href={`tel:${m.phone.replace(/[^\d+]/g, '')}`}>{m.phone}</a>}<a className="link break-all" href={`mailto:${m.email}`}>{m.email}</a>{m.result && <a className="link" href={m.result.href} target="_blank" rel="noopener">Their result, {m.result.score} out of 100</a>}</p></div>

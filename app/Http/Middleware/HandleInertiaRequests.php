@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\User;
 use App\Modules\Booking\Models\Host;
+use App\Modules\Crm\Needs;
 use App\Modules\Settings\Settings;
 use App\Modules\Website\Models\Page;
 use Illuminate\Http\Request;
@@ -25,6 +26,7 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::share($request),
+            'todo' => fn (): int => $user && $request->is('hq', 'hq/*') ? app(Needs::class)->count($user) : 0,
             'canBook' => fn (): bool => ! $request->is('hq', 'hq/*') && Host::query()->open()->exists(),
             'pages' => fn (): array => $request->is('hq', 'hq/*') ? [] : Page::query()->whereHas('versions', fn ($q) => $q->where('live_from', '<=', now()))->pluck('slug')->all(),
             'brand' => $settings->brand(),
