@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Modules\Identity;
+
+/** Every permission is checked on the server. Hiding a button is never the only protection. */
+enum Permission: string
+{
+    case HqAccess = 'hq.access';
+    case ContentView = 'content.view';
+    case ContentEdit = 'content.edit';
+    case ContentPublish = 'content.publish';
+    case CatalogueView = 'catalogue.view';
+    case CatalogueEdit = 'catalogue.edit';
+    case LeadsView = 'leads.view';
+    case LeadsEdit = 'leads.edit';
+    case PeopleManage = 'people.manage';
+    case SettingsView = 'settings.view';
+    case SettingsEdit = 'settings.edit';
+    case IntegrationsManage = 'integrations.manage';
+    case HistoryView = 'history.view';
+    case HistoryMoney = 'history.money';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::HqAccess => 'Open HQ',
+            self::ContentView => 'See website pages and articles',
+            self::ContentEdit => 'Write and edit pages and articles',
+            self::ContentPublish => 'Approve and publish',
+            self::CatalogueView => 'See services and sectors',
+            self::CatalogueEdit => 'Change services, prices and leads',
+            self::LeadsView => 'See enquiries',
+            self::LeadsEdit => 'Work on enquiries',
+            self::PeopleManage => 'Invite people and change access',
+            self::SettingsView => 'See business settings',
+            self::SettingsEdit => 'Change and approve business settings',
+            self::IntegrationsManage => 'Connect outside services',
+            self::HistoryView => 'See all history',
+            self::HistoryMoney => 'See money history',
+        };
+    }
+}

@@ -1,0 +1,9 @@
+/node_modules
+/vendor
+/.git
+/.env
+/public/build
+/bootstrap/ssr
+/storage/logs/*
+/storage/app/private/*
+/tests

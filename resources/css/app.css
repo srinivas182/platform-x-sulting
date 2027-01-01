@@ -1,0 +1,70 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource/poppins/500.css';
+@import '@fontsource/poppins/600.css';
+@source '../js';
+@source '../views';
+
+/* Brand tokens. Components use these names, never raw colours. */
+@theme {
+    --font-sans: 'Inter Variable', system-ui, sans-serif;
+    --font-display: 'Poppins', 'Inter Variable', sans-serif;
+    --color-navy: #0c172b;
+    --color-navy-2: #15243f;
+    --color-navy-3: #243860;
+    --color-ink: #17233a;
+    --color-muted: #52607a;
+    --color-line: #d9e0ea;
+    --color-field: #7c8aa2;
+    --color-wash: #f3f6fb;
+    --color-blue: #0b62c8;
+    --color-blue-wash: #eaf3fe;
+    --color-red: #b3261a;
+    --color-red-wash: #fde8e4;
+    --color-green: #0a6a34;
+    --color-green-wash: #dff4e7;
+    --color-gold: #fdbb2d;
+    --color-gold-deep: #765000;
+    --color-gold-wash: #fff2cf;
+    --color-b-blue: #1573e6;
+    --color-b-red: #ee4a38;
+    --color-b-green: #16a550;
+    --color-b-gold: #fdbb2d;
+    --color-b-indigo: #7a5fd6;
+    --radius-ctl: 6px;
+    --radius-box: 8px;
+}
+
+@layer base {
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+    body { @apply bg-white font-sans text-base text-ink antialiased; }
+    h1, h2, h3, h4 { @apply font-display font-semibold text-navy; text-wrap: balance; }
+    p { text-wrap: pretty; }
+    button, [role='button'], summary, label[for], select { cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--color-b-blue); outline-offset: 2px; border-radius: 4px; }
+    .on-dark :focus-visible { outline-color: var(--color-gold); }
+    dialog::backdrop { background: rgb(12 23 43 / .55); }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+}
+
+@layer components {
+    .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-ctl px-5 py-2.5 text-center font-semibold no-underline transition-colors disabled:cursor-not-allowed disabled:opacity-60; }
+    .btn-main { @apply bg-gold text-navy hover:bg-[#f5ab0c]; }
+    .btn-line { @apply border-[1.5px] border-field bg-white text-navy hover:border-navy; }
+    .btn-clear { @apply border-[1.5px] border-white/50 text-white hover:border-white; }
+    .btn-risk { @apply bg-red text-white hover:bg-[#8f1c12]; }
+    .btn-sm { @apply min-h-10 px-3.5 py-1.5 text-sm; }
+    .field { @apply min-h-11 w-full rounded-ctl border-[1.5px] border-field bg-white px-3.5 py-2.5 text-ink placeholder:text-muted; }
+    .field[aria-invalid='true'] { @apply border-red; }
+    .panel { @apply rounded-box border border-line bg-white; }
+    .tag { @apply inline-flex items-center gap-1 rounded px-2 py-0.5 text-[13px] font-semibold whitespace-nowrap; }
+    .link { @apply font-semibold text-blue underline underline-offset-3 hover:text-navy; }
+
+    /* The four logo brackets. Used once per screen, around the thing that matters most. */
+    .brackets { position: relative; padding: clamp(14px, 2.2vw, 22px); --b: clamp(8px, 1vw, 12px); --s: clamp(36px, 5vw, 62px); }
+    .brackets > i { position: absolute; width: var(--s); height: var(--s); border: var(--b) solid; }
+    .brackets > i:nth-of-type(1) { top: 0; left: 0; border-color: var(--color-b-blue); border-right: 0; border-bottom: 0; border-radius: 8px 0 0 0; }
+    .brackets > i:nth-of-type(2) { top: 0; right: 0; border-color: var(--color-b-red); border-left: 0; border-bottom: 0; border-radius: 0 8px 0 0; }
+    .brackets > i:nth-of-type(3) { bottom: 0; left: 0; border-color: var(--color-b-green); border-right: 0; border-top: 0; border-radius: 0 0 0 8px; }
+    .brackets > i:nth-of-type(4) { bottom: 0; right: 0; border-color: var(--color-b-gold); border-left: 0; border-top: 0; border-radius: 0 0 8px 0; }
+}
