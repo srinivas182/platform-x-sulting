@@ -9,6 +9,7 @@ use App\Modules\Commissions\Models\Commission;
 use App\Modules\Crm\Models\Company;
 use App\Modules\Crm\Models\Lead;
 use App\Modules\Crm\Models\Person;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -119,20 +120,33 @@ final class Merge
                 }
             }
         };
-        foreach (Company::query()->current()->whereNotNull('domain')->get(['id', 'domain'])->groupBy('domain') as $g) {
+        foreach ($this->twins(Company::query()->current(), 'domain')->get(['id', 'domain'])->groupBy('domain') as $g) {
             $pair('company', 'Same web address', $g->pluck('id'));
         }
-        foreach (Company::query()->current()->get(['id', 'name_key'])->groupBy('name_key') as $g) {
+        foreach ($this->twins(Company::query()->current(), 'name_key')->get(['id', 'name_key'])->groupBy('name_key') as $g) {
             $pair('company', 'Same name', $g->pluck('id'));
         }
-        foreach (Person::query()->current()->whereNotNull('phone_key')->get(['id', 'phone_key'])->groupBy('phone_key') as $g) {
+        foreach ($this->twins(Person::query()->current(), 'phone_key')->get(['id', 'phone_key'])->groupBy('phone_key') as $g) {
             $pair('person', 'Same phone number', $g->pluck('id'));
         }
-        foreach (Person::query()->current()->whereNotNull('company_id')->get(['id', 'name', 'company_id'])->groupBy(fn (Person $p): string => $p->company_id.':'.Keys::company($p->name)) as $g) {
+        foreach ($this->twins(Person::query()->current(), 'company_id')->get(['id', 'name', 'company_id'])->groupBy(fn (Person $p): string => $p->company_id.':'.Keys::company($p->name)) as $g) {
             $pair('person', 'Same name at the same company', $g->pluck('id'));
         }
 
         return array_values($out);
+    }
+
+    /**
+     * Only records that share a value with another one, so a large list never leaves the database.
+     *
+     * @template T of Person|Company
+     *
+     * @param  Builder<T>  $q
+     * @return Builder<T>
+     */
+    private function twins(Builder $q, string $column): Builder
+    {
+        return $q->whereIn($column, (clone $q)->whereNotNull($column)->select($column)->groupBy($column)->havingRaw('count(*) > 1'));
     }
 
     public function different(string $type, int $a, int $b): void

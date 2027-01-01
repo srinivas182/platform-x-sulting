@@ -18,7 +18,7 @@ export default function PortalLayout({ title, lead, head, children, preview }: {
                 <div className="mx-auto max-w-5xl px-4 pt-4 pb-9 sm:px-6 sm:pt-8"><h1 className="text-[28px] leading-tight text-white sm:text-4xl">{title}</h1>{lead && <p className="mt-2 text-[#c9d4e6]">{lead}</p>}{head && <div className="mt-7">{head}</div>}</div>
             </header>
             <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-7 sm:px-6">{children}</main>
-            <footer className="mx-auto w-full max-w-5xl px-4 pb-8 text-sm text-muted sm:px-6">Need help? Write to <a className="link" href={`mailto:${brand.email}`}>{brand.email}</a></footer>
+            <footer className="mx-auto w-full max-w-5xl px-4 pb-8 text-sm text-muted sm:px-6"><Link className="link" href="/portal/guide">How this works</Link>. Need help? Write to <a className="link" href={`mailto:${brand.email}`}>{brand.email}</a></footer>
             <Notice />
         </div>
     );

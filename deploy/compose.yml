@@ -1,0 +1,99 @@
+# Everything the platform needs on one server. Read docs/operations.md first.
+# Secrets live in deploy/.env on the server and never in this repository.
+x-env: &env
+  APP_ENV: ${APP_ENV:-production}
+  APP_DEBUG: "false"
+  LOG_CHANNEL: stderr
+  LOG_LEVEL: warning
+  DB_CONNECTION: pgsql
+  DB_HOST: db
+  DB_DATABASE: xsulting
+  DB_USERNAME: xs
+  REDIS_HOST: redis
+  SESSION_SECURE_COOKIE: "true"
+  CLAMAV_HOST: clamav
+  INERTIA_SSR_URL: http://renderer:13714
+  TRUSTED_PROXIES: 172.30.0.0/24
+
+x-app: &app
+  image: ${IMAGE:?Set IMAGE to the version you want to run}
+  restart: unless-stopped
+  env_file: .env
+  environment: *env
+  volumes: [files:/var/www/html/storage/app]
+  networks: [inside]
+  depends_on:
+    db: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+services:
+  front:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment: { SITE: "${SITE:?Set SITE to the address, such as www.example.com}" }
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, certificates:/data]
+    networks: [inside]
+    depends_on: [web]
+    healthcheck: { test: ["CMD", "wget", "-qO/dev/null", "http://127.0.0.1:2019/config/"], interval: 10s, timeout: 5s, retries: 6, start_period: 5s }
+
+  web:
+    <<: *app
+    environment:
+      <<: *env
+      AUTORUN_ENABLED: "true"
+      AUTORUN_LARAVEL_MIGRATION: "false"
+    healthcheck: { test: ["CMD", "curl", "-fsS", "http://localhost:8080/up"], interval: 15s, timeout: 5s, retries: 8, start_period: 30s }
+
+  worker:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "--tries=3", "--backoff=60,600", "--timeout=1800", "--max-time=3600"]
+    stop_grace_period: 2m
+    healthcheck: { disable: true }
+
+  clock:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    healthcheck: { disable: true }
+
+  renderer:
+    <<: *app
+    command: ["node", "bootstrap/ssr/ssr.js"]
+    healthcheck: { test: ["CMD", "node", "-e", "fetch('http://localhost:13714/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"], interval: 10s, timeout: 5s, retries: 6, start_period: 10s }
+
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    # A new piece of the change record is saved at least every 10 minutes, so at most 10 minutes of work can be lost.
+    command: ["postgres", "-c", "archive_mode=on", "-c", "archive_timeout=600", "-c", "archive_command=test ! -f /backup/changes/%f && cp %p /backup/changes/%f.part && mv /backup/changes/%f.part /backup/changes/%f", "-c", "max_connections=200"]
+    environment: { POSTGRES_USER: xs, POSTGRES_DB: xsulting, POSTGRES_PASSWORD: "${DB_PASSWORD:?Set DB_PASSWORD}" }
+    volumes: [database:/var/lib/postgresql/data, backup:/backup]
+    networks: [inside]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U xs -d xsulting"], interval: 5s, retries: 12 }
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes: [redis:/data]
+    networks: [inside]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, retries: 12 }
+
+  clamav:
+    image: clamav/clamav:stable
+    restart: unless-stopped
+    volumes: [virus:/var/lib/clamav]
+    networks: [inside]
+
+  # Copies the encrypted backup to another place. Set it up once with: docker compose run --rm offsite config
+  offsite:
+    image: rclone/rclone:1
+    restart: unless-stopped
+    entrypoint: ["sh", "-c", "while true; do rclone sync /backup safe: --exclude '*.part' --config /config/rclone.conf; sleep 300; done"]
+    volumes: [backup:/backup:ro, rclone:/config]
+    networks: [inside]
+
+networks:
+  inside: { ipam: { config: [{ subnet: 172.30.0.0/24 }] } }
+
+volumes: { files: , database: , redis: , virus: , backup: , certificates: , rclone: }

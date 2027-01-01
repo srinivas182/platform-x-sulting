@@ -1,7 +1,7 @@
 import { cx, Logo, Notice } from '@/components/ui';
 import { useShared } from '@/lib/shared';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ChartColumn, MessagesSquare, Sparkles, Megaphone, Workflow, HandCoins, UserRoundCheck, HeartHandshake, Share2, Banknote, BriefcaseBusiness, BookOpen, CalendarDays, CircleUser, FileSignature, Building2, Gauge, History, Kanban, Layers, LogOut, Menu, PanelsTopLeft, Plug, Search, Settings, Sun, Users, X } from 'lucide-react';
+import { ShieldCheck, HeartPulse, LifeBuoy, ChartColumn, MessagesSquare, Sparkles, Megaphone, Workflow, HandCoins, UserRoundCheck, HeartHandshake, Share2, Banknote, BriefcaseBusiness, BookOpen, CalendarDays, CircleUser, FileSignature, Building2, Gauge, History, Kanban, Layers, LogOut, Menu, PanelsTopLeft, Plug, Search, Settings, Sun, Users, X } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
 type Item = { label: string; href: string; icon: typeof Sun; needs: string[]; words: string };
@@ -10,6 +10,7 @@ export const nav: { group: string; items: Item[] }[] = [
         { label: 'Today', href: '/hq', icon: Sun, needs: ['hq.access'], words: 'home dashboard launch checklist' },
         { label: 'Ask', href: '/hq/ask', icon: Sparkles, needs: ['hq.access'], words: 'assistant bot claude find summarise draft question help' },
         { label: 'Reports', href: '/hq/reports', icon: ChartColumn, needs: ['reports.founder', 'reports.sales', 'reports.marketing', 'reports.finance', 'reports.delivery'], words: 'dashboard numbers revenue income margin conversion export pdf csv' },
+        { label: 'Guide', href: '/hq/guide', icon: LifeBuoy, needs: ['hq.access'], words: 'help how to training learn start' },
         { label: 'Meetings', href: '/hq/meetings', icon: CalendarDays, needs: ['meetings.view'], words: 'calls calendar booking availability times' },
         { label: 'Leads', href: '/hq/leads', icon: Kanban, needs: ['leads.view'], words: 'pipeline board sales enquiries messages hot' },
         { label: 'Proposals', href: '/hq/proposals', icon: FileSignature, needs: ['billing.view', 'proposals.draft'], words: 'quote price sign accept templates terms' },
@@ -38,6 +39,8 @@ export const nav: { group: string; items: Item[] }[] = [
         { label: 'People', href: '/hq/people', icon: Users, needs: ['people.manage'], words: 'invite staff roles access suspend team' },
         { label: 'Settings', href: '/hq/settings', icon: Settings, needs: ['settings.view'], words: 'commission rate payout brand slogan name terms' },
         { label: 'Integrations', href: '/hq/integrations', icon: Plug, needs: ['integrations.manage'], words: 'connect email whatsapp paystack claude keys' },
+        { label: 'Privacy requests', href: '/hq/privacy', icon: ShieldCheck, needs: ['privacy.manage'], words: 'popia personal information delete export copy consent permission' },
+        { label: 'Health', href: '/hq/health', icon: HeartPulse, needs: ['health.view'], words: 'system status errors failed jobs backup virus speed download all data' },
         { label: 'History', href: '/hq/history', icon: History, needs: ['history.view', 'history.money'], words: 'audit log who changed' },
     ] },
 ];

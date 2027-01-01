@@ -13,6 +13,8 @@ use App\Modules\Billing\Paystack;
 use App\Modules\Billing\Signing;
 use App\Modules\Billing\StaffNotice;
 use App\Modules\Crm\Models\Activity;
+use App\Modules\Files\Clean;
+use App\Modules\Settings\Settings;
 use App\Modules\Website\SiteData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -143,7 +145,7 @@ class ClientBillingController
     public function proof(Request $request, string $token): RedirectResponse
     {
         $i = $this->bill($token);
-        $request->validate(['file' => 'required|file|max:8192|mimes:pdf,jpg,jpeg,png|extensions:pdf,jpg,jpeg,png', 'amount' => 'required|numeric|min:1|max:100000000|decimal:0,2'], ['file.*' => 'Use a PDF or a photo under 8 MB.', 'amount.required' => 'How much did you pay?']);
+        $request->validate(['file' => ['required', 'file', 'max:8192', 'mimes:pdf,jpg,jpeg,png', 'extensions:pdf,jpg,jpeg,png', new Clean], 'amount' => 'required|numeric|min:1|max:100000000|decimal:0,2'], ['file.required' => 'Choose a file.', 'file.max' => 'Keep files under 8 MB.', 'file.mimes' => 'Use a PDF or a picture.', 'file.extensions' => 'Use a PDF or a picture.', 'file.old' => 'Use a PDF or a photo under 8 MB.', 'amount.required' => 'How much did you pay?']);
         if ($i->payments()->whereIn('status', ['proof', 'check'])->count() >= 5) {
             throw ValidationException::withMessages(['file' => 'We already have several proofs for this invoice. Please give us time to check them.']);
         }
@@ -152,7 +154,7 @@ class ClientBillingController
         $name = Str::limit((string) preg_replace('/[^\pL\pN ._()-]/u', '', $file->getClientOriginalName()), 100, '');
         Payment::create(['invoice_id' => $i->id, 'method' => 'bank', 'amount_cents' => (int) round($request->float('amount') * 100), 'reference' => "{$i->number}-".Str::upper(Str::random(8)), 'status' => 'proof', 'proof' => ['path' => $file->store("proofs/{$i->id}", 'local'), 'name' => $name]]);
         $i->load('proposal.author');
-        rescue(fn () => Mail::to($i->proposal->author->email ?? $i->seller['email'] ?? '')->queue(new StaffNotice("Proof of payment for {$i->number}", "/hq/invoices/{$i->id}")));
+        rescue(fn () => Mail::to($i->proposal->author->email ?? $i->seller['email'] ?? app(Settings::class)->text('brand.email'))->queue(new StaffNotice("Proof of payment for {$i->number}", "/hq/invoices/{$i->id}")));
 
         return back()->with('success', 'Thank you. We will check it against our bank account.');
     }

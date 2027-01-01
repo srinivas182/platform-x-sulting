@@ -12,6 +12,8 @@ export default defineConfig({
         react(),
         tailwindcss(),
     ],
+    // The renderer runs in an image without node_modules, so everything it needs goes into its one file.
+    ssr: { noExternal: true },
     resolve: { alias: { '@': fileURLToPath(new URL('./resources/js', import.meta.url)) } },
     server: { watch: { ignored: ['**/storage/framework/views/**'] } },
 });

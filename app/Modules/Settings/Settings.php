@@ -47,6 +47,8 @@ class Settings
             new Definition('assistant.notes', 'Assistant', 'Let Claude read notes on leads', 'Only for the HQ assistant. Names, addresses and numbers are replaced by codes first, but free text can hold other private details.', 'switch', 'off'),
             new Definition('assistant.keep_days', 'Assistant', 'Keep talks with the assistant for', 'After this they are deleted.', 'days', 90, max: 730),
             new Definition('insights.minimum', 'Reports', 'Companies needed for a sector insight', 'Smaller groups stay closed, because they could point to one company. Never less than 5.', 'number', 10, max: 500),
+            new Definition('privacy.keep_months', 'Privacy', 'Delete contacts we have not heard from after', 'In months. Only people who owe nothing, are owed nothing and gave no permission. At zero, nothing is deleted by itself. Ask your lawyer which time to choose.', 'number', 0, max: 120),
+            new Definition('payout.bank_wait', $share, 'Wait after someone changes their bank details', 'Gives the real owner time to object before we pay a new account.', 'days', 3, false, true, 30),
             new Definition('affiliate.rate', $share, 'Affiliate commission', 'Share of what the client has paid, excluding VAT.', 'percent', 0, true, true, 50),
             new Definition('affiliate.cap', $share, 'Most an affiliate can earn on one engagement', 'Stops very large projects from paying out of proportion.', 'money', 0, true, true),
             new Definition('agent.full_rate', $share, 'Agent finds and closes the client', 'Share of what the client has paid, excluding VAT.', 'percent', 0, true, true, 50),

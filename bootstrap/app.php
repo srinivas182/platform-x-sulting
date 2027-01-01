@@ -3,10 +3,13 @@
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
 use App\Models\User;
+use App\Modules\Health\Timer;
+use App\Modules\Health\Trouble;
 use App\Modules\Identity\Http\Allow;
 use App\Modules\Identity\Http\EnsureGuest;
 use App\Modules\Identity\Http\EnsureStaff;
 use App\Modules\Identity\Http\HasRole;
+use App\Modules\Identity\Http\Refused;
 use App\Modules\Settings\Settings;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -22,7 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [SecurityHeaders::class, HandleInertiaRequests::class]);
+        $middleware->web(prepend: [Timer::class], append: [SecurityHeaders::class, HandleInertiaRequests::class]);
         $middleware->alias(['staff' => EnsureStaff::class, 'guest.portal' => EnsureGuest::class, 'role' => HasRole::class, 'allow' => Allow::class]);
         // Paystack and WhatsApp sign their notices. Mail programs press the stop button by themselves, with a private code.
         $middleware->preventRequestForgery(except: ['webhooks/paystack', 'webhooks/whatsapp', 'stop/*']);
@@ -30,12 +33,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn (Request $r): string => $r->user() instanceof User ? $r->user()->home() : '/hq');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->report(Trouble::error(...));
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
         // Plain-language error pages in the brand, instead of the framework's own.
         $exceptions->respond(function (Response $response, Throwable $e, Request $request) {
             $status = $response->getStatusCode();
+            Refused::note($request, $status);
             if ($status === 419) {
                 return back()->with('error', 'The page was open for a long time. Please try that again.');
             }

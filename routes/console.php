@@ -24,9 +24,16 @@ use App\Modules\Crm\LeadAlertMail;
 use App\Modules\Crm\Needs;
 use App\Modules\Crm\WorkingTime;
 use App\Modules\Engagements\Models\Template;
+use App\Modules\Health\Beat;
+use App\Modules\Health\Export;
+use App\Modules\Health\Health;
+use App\Modules\Health\HealthMail;
 use App\Modules\Identity\Models\Invitation;
 use App\Modules\Identity\Role;
 use App\Modules\Identity\Services\InvitePerson;
+use App\Modules\Privacy\Eraser;
+use App\Modules\Privacy\Found;
+use App\Modules\Privacy\Models\PrivacyRequest;
 use App\Modules\Reports\Http\ReportController;
 use App\Modules\Reports\Models\ReportMail;
 use App\Modules\Reports\ReportMailer;
@@ -37,10 +44,13 @@ use App\Modules\Website\Blocks;
 use App\Modules\Website\Models\Page;
 use App\Modules\Workflows\Runner;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /** Loads unapproved sample terms from a private JSON file: {"affiliate.rate": 10}. Money is in rand. */
 Artisan::command('settings:import {file}', function (Settings $settings, string $file): int {
@@ -210,3 +220,60 @@ Artisan::command('assistant:clean', function (Settings $settings): int {
     return 0;
 })->purpose('Delete old talks with the assistant');
 Schedule::command('assistant:clean')->daily();
+
+/** Two signs of life. Health turns red when either one stops. */
+Schedule::call(function (): void {
+    Cache::put('beat:schedule', now()->getTimestamp(), now()->addDay());
+    Beat::dispatch();
+})->everyMinute()->name('beat');
+
+/** Tells the administrators once about each new problem, and again after 12 hours. */
+Artisan::command('health:watch', function (Health $health): int {
+    $bad = array_filter($health->all(), fn (array $c): bool => $c['state'] === 'bad' || in_array($c['id'], ['failed', 'signin', 'errors', 'speed'], true) && $c['state'] !== 'good');
+    $new = array_values(array_filter($bad, fn (array $c): bool => Cache::add("told:{$c['id']}", 1, now()->addHours(12))));
+    if ($new !== []) {
+        foreach (User::query()->whereNull('suspended_at')->whereJsonContains('roles', Role::Admin->value)->pluck('email') as $to) {
+            rescue(fn () => Mail::to($to)->send(new HealthMail(array_map(fn (array $c): string => "{$c['label']}: {$c['text']}", $new))));
+        }
+    }
+
+    return 0;
+})->purpose('Tell administrators about new problems');
+Schedule::command('health:watch')->everyFiveMinutes()->withoutOverlapping();
+
+/** The backup script calls this when a backup, or a test of bringing one back, has worked. */
+Artisan::command('backup:note {what=last}', function (string $what): int {
+    Cache::forever($what === 'tested' ? 'backup:tested' : 'backup:last', now()->getTimestamp());
+
+    return 0;
+})->purpose('Note that a backup or a restore test worked');
+
+/** Deletes what we agreed not to keep: old contacts, old requests, old counts and old copies of the data. */
+Artisan::command('privacy:clean', function (Settings $settings, Eraser $eraser): int {
+    foreach ($eraser->old((int) $settings->get('privacy.keep_months')) as $id) {
+        try {
+            $eraser->erase(Found::person($id, null), 'We had not heard from them for the agreed time');
+        } catch (ValidationException) {
+            // Something is still open. It is tried again tomorrow.
+        }
+    }
+    PrivacyRequest::query()->where('status', '!=', 'open')->where('done_at', '<', now()->subYear())->whereNotNull('email')->update(['name' => Eraser::GONE, 'email' => null, 'details' => null]);
+    PrivacyRequest::query()->where('status', 'open')->whereNull('confirmed_at')->whereNull('checked_how')->where('created_at', '<', now()->subDays(PrivacyRequest::DAYS))->delete();
+    DB::table('troubles')->where('day', '<', now()->subDays(90)->toDateString())->delete();
+    $disk = Storage::disk('local');
+    foreach ($disk->files('exports') as $f) {
+        if ($disk->lastModified($f) < now()->subDays(2)->getTimestamp()) {
+            $disk->delete($f);
+        }
+    }
+
+    return 0;
+})->purpose('Delete what we agreed not to keep');
+Schedule::command('privacy:clean')->dailyAt('02:30')->withoutOverlapping();
+
+Artisan::command('data:export', function (): int {
+    Export::dispatchSync();
+    $this->info('Ready in storage/app/private/'.Export::ready());
+
+    return 0;
+})->purpose('Make one zip with all company data');

@@ -85,7 +85,7 @@ export function Brackets({ children, className }: { children: ReactNode; classNa
 
 export function Logo({ on = 'dark', className = 'h-10' }: { on?: 'dark' | 'light'; className?: string }) {
     const { brand } = useShared();
-    return <img src={on === 'dark' ? brand.onDark : brand.onLight} alt={brand.name} className={cx('w-auto', className)} />;
+    return <img src={on === 'dark' ? brand.onDark : brand.onLight} alt={brand.name} width={163} height={40} className={cx('w-auto', className)} />;
 }
 
 /** "your" with "our" in gold, as agreed for the brand. */

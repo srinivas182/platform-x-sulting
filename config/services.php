@@ -28,6 +28,8 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'clamav' => ['host' => env('CLAMAV_HOST'), 'port' => env('CLAMAV_PORT', 3310)],
+
     'claude' => ['model' => env('CLAUDE_MODEL', 'claude-sonnet-5-6')],
 
     'slack' => [
