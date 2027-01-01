@@ -21,12 +21,12 @@ class PeopleController
     public function index(): Response
     {
         return Inertia::render('hq/people', [
-            'people' => User::query()->where('email', '!=', 'system@localhost')->orderBy('name')->get()->map(fn (User $u): array => [
+            'people' => User::query()->where('email', '!=', 'system@localhost')->orderBy('name')->get()->filter($this->isStaff(...))->values()->map(fn (User $u): array => [
                 'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'title' => $u->job_title, 'roles' => $u->roles,
                 'suspended' => $u->suspended_at !== null, 'twoStep' => $u->two_factor_confirmed_at !== null,
                 'lastSeen' => $u->last_seen_at?->toIso8601String(),
             ]),
-            'invitations' => Invitation::query()->open()->latest()->get()->map(fn (Invitation $i): array => [
+            'invitations' => Invitation::query()->open()->latest()->get()->filter(fn (Invitation $i): bool => Role::from($i->roles[0])->isStaff())->values()->map(fn (Invitation $i): array => [
                 'id' => $i->id, 'name' => $i->name, 'email' => $i->email, 'roles' => $i->roles,
                 'expires' => $i->expires_at->toIso8601String(), 'expired' => $i->expires_at->isPast(),
             ]),
@@ -76,6 +76,7 @@ class PeopleController
 
     public function update(Request $request, User $user): RedirectResponse
     {
+        abort_unless($this->isStaff($user), 404);
         $data = $request->validate([
             'job_title' => 'nullable|string|max:120',
             'roles' => 'required|array|min:1',
@@ -122,6 +123,12 @@ class PeopleController
         Audit::record('People', 'restored', "Gave access back to {$user->name}", $user);
 
         return back()->with('success', "{$user->name} can sign in again.");
+    }
+
+    /** Clients and partners are managed on the work they belong to. */
+    private function isStaff(User $u): bool
+    {
+        return array_filter($u->roleList(), fn (Role $r): bool => $r->isStaff()) !== [];
     }
 
     private function lockAdmins(): void

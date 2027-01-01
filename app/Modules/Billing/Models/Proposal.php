@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
  * @property string $token
  * @property int $lead_id
  * @property int|null $template_id
+ * @property int|null $drafter_id
  * @property string $title
  * @property string $status
  * @property int $revision
@@ -52,7 +53,7 @@ class Proposal extends Model
 
     protected $guarded = [];
 
-    protected $attributes = ['status' => 'draft', 'revision' => 1, 'template_id' => null, 'discount' => 0, 'vat_rate' => 0, 'subtotal_cents' => 0, 'discount_cents' => 0, 'vat_cents' => 0, 'total_cents' => 0, 'valid_until' => null, 'review_note' => null, 'approved_by' => null, 'approved_hash' => null, 'sent_at' => null, 'opened_at' => null, 'opens' => 0, 'accepted_at' => null, 'signature' => null, 'signed_hash' => null, 'signed_path' => null, 'declined_reason' => null];
+    protected $attributes = ['status' => 'draft', 'revision' => 1, 'template_id' => null, 'drafter_id' => null, 'discount' => 0, 'vat_rate' => 0, 'subtotal_cents' => 0, 'discount_cents' => 0, 'vat_cents' => 0, 'total_cents' => 0, 'valid_until' => null, 'review_note' => null, 'approved_by' => null, 'approved_hash' => null, 'sent_at' => null, 'opened_at' => null, 'opens' => 0, 'accepted_at' => null, 'signature' => null, 'signed_hash' => null, 'signed_path' => null, 'declined_reason' => null];
 
     protected function casts(): array
     {

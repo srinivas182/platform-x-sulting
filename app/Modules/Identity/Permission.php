@@ -19,6 +19,10 @@ enum Permission: string
     case ProposalsApprove = 'proposals.approve';
     case BillingView = 'billing.view';
     case BillingEdit = 'billing.edit';
+    case ProposalsDraft = 'proposals.draft';
+    case EngagementsView = 'engagements.view';
+    case EngagementsWork = 'engagements.work';
+    case EngagementsManage = 'engagements.manage';
     case LeadsTransfer = 'leads.transfer';
     case MeetingsView = 'meetings.view';
     case MeetingsManage = 'meetings.manage';
@@ -46,6 +50,10 @@ enum Permission: string
             self::ProposalsApprove => 'Approve proposals above the limits',
             self::BillingView => 'See proposals and invoices',
             self::BillingEdit => 'Send invoices and record money',
+            self::ProposalsDraft => 'Help to write proposals they are asked about',
+            self::EngagementsView => 'See all client work',
+            self::EngagementsWork => 'Do the client work assigned to them',
+            self::EngagementsManage => 'Change any client work and the work plans',
             self::LeadsTransfer => 'Import and download contacts',
             self::MeetingsView => 'Take meetings',
             self::MeetingsManage => 'Set everyone’s meeting times',

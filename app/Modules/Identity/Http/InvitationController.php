@@ -5,6 +5,8 @@ namespace App\Modules\Identity\Http;
 use App\Models\User;
 use App\Modules\Audit\Audit;
 use App\Modules\Identity\Models\Invitation;
+use App\Modules\Identity\Permission;
+use App\Modules\Identity\PersonJoined;
 use App\Modules\Identity\Role;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,6 +45,7 @@ class InvitationController
             $user = User::create(['name' => $data['name'], 'email' => $invitation->email, 'password' => $data['password'], 'roles' => $invitation->roles]);
             $invitation->update(['accepted_at' => now()]);
             Audit::record('People', 'joined', "{$user->name} accepted the invitation", $user, actor: $user);
+            event(new PersonJoined($user->id));
 
             return $user;
         });
@@ -53,6 +56,7 @@ class InvitationController
         $request->session()->regenerate();
         $request->session()->passwordConfirmed();
 
-        return to_route('two-step.setup');
+        // Staff and partners need two-step sign-in. Clients may turn it on later.
+        return $user->refresh()->allows(Permission::HqAccess) || $user->hasRole(Role::Partner) ? to_route('two-step.setup') : redirect('/portal');
     }
 }

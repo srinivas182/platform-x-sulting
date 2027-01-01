@@ -19,6 +19,7 @@ use App\Modules\Checks\Models\CheckResult;
 use App\Modules\Crm\LeadAlertMail;
 use App\Modules\Crm\Needs;
 use App\Modules\Crm\WorkingTime;
+use App\Modules\Engagements\Models\Template;
 use App\Modules\Identity\Models\Invitation;
 use App\Modules\Identity\Role;
 use App\Modules\Identity\Services\InvitePerson;
@@ -75,6 +76,11 @@ Artisan::command('site:install', function (): int {
     ProposalTemplate::query()->firstOrCreate(['service_id' => null], ['name' => 'General work', 'content' => $words['general'], 'terms' => $words['terms']]);
     foreach (Service::query()->get() as $s) {
         ProposalTemplate::query()->firstOrCreate(['service_id' => $s->id], ['name' => $s->first_step, 'terms' => $words['terms'], 'content' => ['summary' => $s->summary, 'scope' => $s->content['gets'], 'exclusions' => $s->content['not'], 'assumptions' => $words['general']['assumptions'], 'timeline' => $s->content['steps']]]);
+    }
+    $plans = require database_path('content/work-plans.php');
+    Template::query()->firstOrCreate(['service_id' => null], ['name' => 'General work', 'items' => $plans['all']]);
+    foreach (Service::query()->get() as $s) {
+        Template::query()->firstOrCreate(['service_id' => $s->id], ['name' => $s->first_step, 'items' => [...$plans['all'], ...($plans[$s->code] ?? [])]]);
     }
     foreach (require database_path('content/pages.php') as [$slug, $name, $title, $description, $blocks]) {
         Page::query()->firstOrCreate(['slug' => $slug], ['name' => $name, 'title' => $title, 'description' => $description, 'blocks' => Blocks::clean($blocks)]);

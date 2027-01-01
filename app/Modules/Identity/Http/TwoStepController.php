@@ -23,7 +23,7 @@ class TwoStepController
         if ($user->two_factor_confirmed_at !== null) {
             return $request->session()->has('codes')
                 ? Inertia::render('auth/two-step-setup', ['codes' => $request->session()->get('codes')])
-                : to_route('hq.today');
+                : redirect($user->home());
         }
         if ($user->two_factor_secret === null) {
             $enable($user);

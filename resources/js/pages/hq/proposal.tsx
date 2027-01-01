@@ -10,16 +10,17 @@ import { type P, tone } from './proposals';
 
 type Props = {
     proposal: P & { content: Content; terms: string; discount: number; vatRate: number; revision: number; validDays: number; token: string; sums: Sums; why: string[]; cleared: boolean; approver: string | null; note: string | null; signature: { name: string; role: string; at: string; hash: string } | null; declined: string | null; public: boolean };
-    comments: { id: number; mine: boolean; name: string; body: string; when: string }[]; invoices: { id: number; number: string | null; label: string; total: number; state: string; on: string | null }[]; states: Record<string, string>; missing: string | null; hasEmail: boolean;
+    comments: { id: number; mine: boolean; name: string; body: string; when: string }[]; invoices: { id: number; number: string | null; label: string; total: number; state: string; on: string | null }[]; states: Record<string, string>; missing: string | null; hasEmail: boolean; drafter: number | null; helpers: { id: number; name: string }[]; work: number | null;
 };
 const words: Record<string, string> = { draft: 'Draft', review: 'Waiting for approval', sent: 'With the client', accepted: 'Accepted', declined: 'Declined', expired: 'Expired' };
 
-export default function ProposalPage({ proposal: p, comments, invoices, states, missing, hasEmail }: Props) {
+export default function ProposalPage({ proposal: p, comments, invoices, states, missing, hasEmail, drafter, helpers, work }: Props) {
     const { me } = useShared();
     const pageErrors = usePage().props.errors as Record<string, string>;
     const can = !!me?.can.includes('proposals.edit');
     const approve = !!me?.can.includes('proposals.approve');
-    const edit = can && (p.status === 'draft' || p.status === 'review');
+    const writes = can || !!me?.can.includes('proposals.draft');
+    const edit = writes && (p.status === 'draft' || p.status === 'review');
     const f = useForm({ title: p.title, content: p.content, terms: p.terms, discount: p.discount.toString(), valid_days: p.validDays });
     const e = { ...pageErrors, ...(f.errors as Record<string, string>) };
     const c = f.data.content;
@@ -30,7 +31,7 @@ export default function ProposalPage({ proposal: p, comments, invoices, states, 
     useEffect(() => { const leave = (x: BeforeUnloadEvent) => { if (f.isDirty) x.preventDefault(); }; window.addEventListener('beforeunload', leave); return () => window.removeEventListener('beforeunload', leave); }, [f.isDirty]);
     const share = c.stages.reduce((a, s) => a + (Number(s.percent) || 0), 0);
     return (
-        <HqLayout title={p.title} lead={<><Link href="/hq/proposals" className="link">Proposals</Link>. {p.company ?? p.name}, {p.reference}. <Link href={`/hq/leads/${p.leadId}`} className="link">Open the lead</Link></>} action={<Tag tone={tone[p.status as keyof typeof tone]}>{words[p.status]}</Tag>}>
+        <HqLayout title={p.title} lead={<><Link href="/hq/proposals" className="link">Proposals</Link>. {p.company ?? p.name}, {p.reference}. {me?.can.includes('leads.view') && <Link href={`/hq/leads/${p.leadId}`} className="link">Open the lead</Link>}</>} action={<Tag tone={tone[p.status as keyof typeof tone]}>{words[p.status]}</Tag>}>
             <div className="grid items-start gap-6 xl:grid-cols-[1fr_370px]">
                 <div className="min-w-0 space-y-6">
                     {edit ? <>
@@ -54,7 +55,7 @@ export default function ProposalPage({ proposal: p, comments, invoices, states, 
                         {p.declined && <p className="mt-4"><b>They said:</b> {p.declined}</p>}
                         <div className="mt-5 grid gap-2.5">
                             {edit && f.isDirty && <Button busy={f.processing} onClick={() => save()}>Save</Button>}
-                            {edit && !f.isDirty && p.status === 'draft' && <Button disabled={!!missing || !hasEmail} onClick={() => setOpen('send')}>{p.cleared ? 'Send to the client' : 'Ask for approval'}</Button>}
+                            {can && edit && !f.isDirty && p.status === 'draft' && <Button disabled={!!missing || !hasEmail} onClick={() => setOpen('send')}>{p.cleared ? 'Send to the client' : 'Ask for approval'}</Button>}
                             {p.status === 'review' && !f.isDirty && (approve ? <Button onClick={() => setOpen('decide')}>Approve or send back</Button> : <p className="text-muted">An administrator has been told.</p>)}
                             {can && ['sent', 'declined', 'expired'].includes(p.status) && <Button kind="line" onClick={() => setOpen('reopen')}>Change it</Button>}
                             {p.status !== 'draft' && p.status !== 'review' && <ButtonLink kind="line" href={`${typeof window === 'undefined' ? '' : window.location.origin}/proposals/${p.token}`}>See what the client sees</ButtonLink>}
@@ -64,6 +65,8 @@ export default function ProposalPage({ proposal: p, comments, invoices, states, 
                         {edit && !hasEmail && <p className="mt-3 text-sm text-gold-deep">This person has no email address yet. Add it on their page.</p>}
                     </section></Brackets>
                     {p.public && <p className="rounded-ctl bg-gold-wash p-4 text-gold-deep">Public sector client. Nobody can earn a referral reward on this work.</p>}
+                    {work && <ButtonLink kind="line" className="w-full" href={`/hq/engagements/${work}`}>Open the client work</ButtonLink>}
+                    {can && edit && helpers.length > 0 && <section className="panel p-5 sm:p-6"><Select label="Ask a consultant to help write it" help="They can change the words and prices. Only you can send it." value={drafter ?? ''} onChange={(x) => router.put(`/hq/proposals/${p.id}/helper`, { drafter_id: x.target.value || null }, { preserveScroll: true })}><option value="">Nobody</option>{helpers.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</Select></section>}
                     {invoices.length > 0 && <section className="panel p-5 sm:p-6"><h2 className="text-lg">Invoices</h2><ul className="mt-2 divide-y divide-line">{invoices.map((i) => <li key={i.id} className="py-3"><Link href={`/hq/invoices/${i.id}`} className="link">{i.label}</Link><p className="text-sm text-muted">{i.number ?? (i.on ? `Goes out on ${day(i.on)}` : 'Not sent yet')}, {money(i.total)}{i.number && `. ${states[i.state]}`}</p></li>)}</ul></section>}
                 </div>
             </div>

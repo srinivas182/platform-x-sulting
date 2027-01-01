@@ -3,6 +3,7 @@
 namespace App\Modules\Billing;
 
 use App\Modules\Audit\Audit;
+use App\Modules\Billing\Events\ProposalAccepted;
 use App\Modules\Billing\Models\Proposal;
 use App\Modules\Crm\Models\Activity;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +42,7 @@ final class Signing
             Activity::log($p->lead, 'proposal', "{$name} accepted {$p->reference}", ['by_name' => $name, 'file' => ['href' => "/hq/proposals/{$p->id}", 'label' => 'Open the proposal']]);
             Audit::record('Money', 'accepted', "{$p->reference} was accepted online", $p, ['Copy' => ['from' => null, 'to' => hash('sha256', $pdf)]], true);
             $this->invoicing->fromProposal($p);
+            event(new ProposalAccepted($p->id));
             DB::afterCommit(function () use ($p): void {
                 rescue(fn () => $p->lead->person->email ? Mail::to($p->lead->person->email)->queue(new BillingMail('signed', $p->id)) : null);
                 rescue(fn () => Mail::to($p->author->email)->queue(new StaffNotice("{$p->reference} was accepted", "/hq/proposals/{$p->id}")));

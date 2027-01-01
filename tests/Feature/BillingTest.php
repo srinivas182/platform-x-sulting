@@ -322,7 +322,7 @@ test('private pages keep quiet and unsent invoices have no page', function () {
     $this->get('/invoices/guess')->assertNotFound();
     $this->get("/invoices/{$i->token}")->assertOk()->assertInertia(fn (Assert $a) => $a->missing('invoice.id')->missing('invoice.billTo.id')->where('online', false));
     $this->actingAs(staff('consultant'))->get('/hq/invoices')->assertForbidden();
-    $this->get("/hq/proposals/{$i->proposal_id}")->assertForbidden();
+    $this->get("/hq/proposals/{$i->proposal_id}")->assertNotFound();
 });
 
 test('mails render for every kind', function () {

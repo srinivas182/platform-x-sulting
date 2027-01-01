@@ -16,7 +16,7 @@ class InvitationMail extends Mailable implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public string $person, public string $from_name, public string $url) {}
+    public function __construct(public string $person, public string $from_name, public string $url, public bool $staff = true) {}
 
     public function envelope(): Envelope
     {
