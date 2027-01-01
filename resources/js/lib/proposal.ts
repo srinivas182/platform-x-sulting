@@ -1,4 +1,4 @@
-export type Line = { text: string; qty: number; each: number };
+export type Line = { text: string; qty: number; each: number; cost?: boolean };
 export type Stage = { label: string; percent: number; when: 'accept' | 'later' | 'date' | 'monthly'; on: string | null; months: number };
 export type Content = { summary: string; scope: string[]; exclusions: string[]; assumptions: string[]; timeline: { title: string; text: string }[]; lines: Line[]; stages: Stage[] };
 export type Sums = { subtotal: number; discount: number; vat: number; total: number };

@@ -35,6 +35,9 @@ class PortalController
         $mine = Member::query()->active()->where('user_id', $this->user($request)->id)->where('side', '!=', 'team')->with(['engagement.lead.person', 'engagement.lead.company', 'engagement.service', 'engagement.owner'])->latest('id')->get();
         $u = $this->user($request);
         $shares = $u->hasRole(Role::Client) || $u->hasRole(Role::Affiliate);
+        if ($mine->isEmpty() && $u->hasRole(Role::Agent)) {
+            return to_route('portal.agent');
+        }
         if ($mine->isEmpty() && $u->hasRole(Role::Affiliate)) {
             return to_route('portal.share');
         }

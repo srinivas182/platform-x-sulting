@@ -16,6 +16,8 @@ use App\Modules\Catalogue\Models\Service;
 use App\Modules\Checks\Definition;
 use App\Modules\Checks\Models\Check;
 use App\Modules\Checks\Models\CheckResult;
+use App\Modules\Commissions\Review;
+use App\Modules\Commissions\WorkPayment;
 use App\Modules\Crm\LeadAlertMail;
 use App\Modules\Crm\Needs;
 use App\Modules\Crm\WorkingTime;
@@ -29,6 +31,7 @@ use App\Modules\Sharing\Models\Card;
 use App\Modules\Website\Blocks;
 use App\Modules\Website\Models\Page;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Str;
@@ -160,3 +163,12 @@ Artisan::command('payments:check', function (): int {
     return 0;
 })->purpose('Check online payments that are still open');
 Schedule::command('payments:check')->everyThirtyMinutes()->withoutOverlapping();
+
+/** Opens commission whose waiting time is over, and works through any payment that was missed. */
+Artisan::command('commissions:daily', function (Review $review): int {
+    Payment::query()->where('status', 'cleared')->whereNotIn('id', DB::table('commission_runs')->select('payment_id'))->orderBy('cleared_at')->orderBy('id')->each(fn (Payment $p) => WorkPayment::dispatch($p->id));
+    $review->release();
+
+    return 0;
+})->purpose('Open commission for approval and catch missed payments');
+Schedule::command('commissions:daily')->hourly()->withoutOverlapping();

@@ -1,7 +1,7 @@
 import { cx, Logo, Notice } from '@/components/ui';
 import { useShared } from '@/lib/shared';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { HeartHandshake, Share2, Banknote, BriefcaseBusiness, BookOpen, CalendarDays, CircleUser, FileSignature, Building2, Gauge, History, Kanban, Layers, LogOut, Menu, PanelsTopLeft, Plug, Search, Settings, Sun, Users, X } from 'lucide-react';
+import { HandCoins, UserRoundCheck, HeartHandshake, Share2, Banknote, BriefcaseBusiness, BookOpen, CalendarDays, CircleUser, FileSignature, Building2, Gauge, History, Kanban, Layers, LogOut, Menu, PanelsTopLeft, Plug, Search, Settings, Sun, Users, X } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
 type Item = { label: string; href: string; icon: typeof Sun; needs: string[]; words: string };
@@ -19,9 +19,13 @@ export const nav: { group: string; items: Item[] }[] = [
         { label: 'Pages', href: '/hq/website', icon: PanelsTopLeft, needs: ['content.view'], words: 'website home about edit publish cms' },
         { label: 'Library', href: '/hq/library', icon: BookOpen, needs: ['content.view'], words: 'articles research insights case study guide' },
         { label: 'Share library', href: '/hq/share', icon: Share2, needs: ['content.view'], words: 'social cards linkedin whatsapp facebook instagram template post' },
-        { label: 'Referrals', href: '/hq/referrals', icon: HeartHandshake, needs: ['referrals.view'], words: 'affiliate share earn terms commission refer link' },
         { label: 'Free checks', href: '/hq/checks', icon: Gauge, needs: ['catalogue.view'], words: 'score scoring questions quiz diagnostic prvcs' },
         { label: 'Services and partners', href: '/hq/services', icon: Layers, needs: ['catalogue.view'], words: 'price lead live partner' },
+    ] },
+    { group: 'Earning', items: [
+        { label: 'Agents', href: '/hq/agents', icon: UserRoundCheck, needs: ['agents.view'], words: 'sellers apply training approve suspend target ownership' },
+        { label: 'Referrals', href: '/hq/referrals', icon: HeartHandshake, needs: ['referrals.view'], words: 'affiliate share earn terms refer link' },
+        { label: 'Commission', href: '/hq/commissions', icon: HandCoins, needs: ['commissions.view'], words: 'earnings approve payouts pay bank statement affiliate agent' },
     ] },
     { group: 'Control', items: [
         { label: 'People', href: '/hq/people', icon: Users, needs: ['people.manage'], words: 'invite staff roles access suspend team' },
@@ -50,13 +54,16 @@ export default function HqLayout({ title, lead, action, children }: { title: str
         return () => window.removeEventListener('keydown', key);
     }, []);
 
+    // The menu is long, so the page you are on is always in sight.
+    useEffect(() => { document.querySelector('aside [aria-current="page"]')?.scrollIntoView({ block: 'center' }); }, [path]);
+
     const links = (
         <nav aria-label="HQ" className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
             {groups.map((g) => (
                 <div key={g.group}>
                     <p className="px-3 pb-1 text-[13px] text-[#a9b7cd]">{g.group}</p>
                     <ul>{g.items.map((i) => {
-                        const on = i.href === '/hq' ? path === '/hq' : path === i.href || path.startsWith(`${i.href}/`) || (i.href === '/hq/referrals' && path.startsWith('/hq/share-terms')) || (i.href === '/hq/meetings' && path.startsWith('/hq/meeting-times')) || (i.href === '/hq/engagements' && path.startsWith('/hq/work-plans')) || (i.href === '/hq/invoices' && path.startsWith('/hq/accounting')) || (i.href === '/hq/proposals' && path.startsWith('/hq/proposal-templates')) || (i.href === '/hq/clients' && /^\/hq\/(duplicates|transfer)/.test(path));
+                        const on = i.href === '/hq' ? path === '/hq' : path === i.href || path.startsWith(`${i.href}/`) || (i.href === '/hq/referrals' && path.startsWith('/hq/share-terms')) || (i.href === '/hq/commissions' && path.startsWith('/hq/payouts')) || (i.href === '/hq/meetings' && path.startsWith('/hq/meeting-times')) || (i.href === '/hq/engagements' && path.startsWith('/hq/work-plans')) || (i.href === '/hq/invoices' && path.startsWith('/hq/accounting')) || (i.href === '/hq/proposals' && path.startsWith('/hq/proposal-templates')) || (i.href === '/hq/clients' && /^\/hq\/(duplicates|transfer)/.test(path));
                         return <li key={i.href}><Link href={i.href} onClick={() => setMenu(false)} aria-current={on ? 'page' : undefined} className={cx('mb-0.5 flex min-h-11 items-center gap-3 rounded-ctl px-3 font-medium', on ? 'bg-navy-3 text-white' : 'text-[#c9d4e6] hover:bg-navy-2 hover:text-white')}><i.icon size={19} aria-hidden />{i.label}{i.href === '/hq' && todo > 0 && <span className="ml-auto min-w-6 rounded-full bg-gold px-2 text-center text-sm font-semibold text-navy">{todo}<span className="sr-only"> waiting for you</span></span>}</Link></li>;
                     })}</ul>
                 </div>

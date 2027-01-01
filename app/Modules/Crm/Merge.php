@@ -3,7 +3,9 @@
 namespace App\Modules\Crm;
 
 use App\Models\User;
+use App\Modules\Agents\Models\Agent;
 use App\Modules\Audit\Audit;
+use App\Modules\Commissions\Models\Commission;
 use App\Modules\Crm\Models\Company;
 use App\Modules\Crm\Models\Lead;
 use App\Modules\Crm\Models\Person;
@@ -23,6 +25,9 @@ final class Merge
     {
         if ($keep === $gone) {
             throw ValidationException::withMessages(['merge' => 'Choose two different records.']);
+        }
+        if ($type === 'person' && (Commission::query()->where('person_id', $gone)->exists() || Agent::query()->where('person_id', $gone)->exists())) {
+            throw ValidationException::withMessages(['merge' => 'That person has earnings or is an agent. Keep that record and merge the other one into it.']);
         }
         DB::transaction(function () use ($type, $keep, $gone): void {
             $k = $this->find($type, $keep);

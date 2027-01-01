@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Audit\Audit;
 use App\Modules\Catalogue\Models\Sector;
 use App\Modules\Catalogue\Models\Service;
+use App\Modules\Commissions\Review;
 use App\Modules\Crm\Models\Person;
 use App\Modules\Identity\Permission;
 use App\Modules\Sharing\Kit;
@@ -127,6 +128,9 @@ class ShareLibraryController
     {
         $d = $request->validate(['yes' => 'required|boolean', 'note' => 'required|string|max:300'], ['note.required' => 'Say why. It is kept in the history.']);
         $referral->update(['review' => $d['yes'] ? 'allowed' : 'refused', 'review_note' => $d['note'], 'reviewed_by' => $this->user($request)->name, 'reviewed_at' => now()]);
+        if (! $d['yes']) {
+            app(Review::class)->refused($referral);
+        }
         Audit::record('Sharing', $d['yes'] ? 'allowed' : 'refused', ($d['yes'] ? 'Allowed' : 'Refused')." the referral {$referral->reference}", $referral, ['Reason' => ['from' => null, 'to' => $d['note']]], true);
 
         return back()->with('success', $d['yes'] ? 'Allowed. It can earn once the client has paid.' : 'Refused. The sharer sees your reason.');

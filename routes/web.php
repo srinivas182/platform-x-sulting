@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Agents\Http\AgentController;
+use App\Modules\Agents\Http\AgentPortalController;
 use App\Modules\Audit\HistoryController;
 use App\Modules\Billing\Http\ClientBillingController;
 use App\Modules\Billing\Http\InvoiceController;
@@ -10,6 +12,8 @@ use App\Modules\Booking\Http\MeetingController;
 use App\Modules\Catalogue\Http\CatalogueController;
 use App\Modules\Checks\Http\CheckAdminController;
 use App\Modules\Checks\Http\CheckController;
+use App\Modules\Commissions\Http\CommissionController;
+use App\Modules\Commissions\Http\EarningsController;
 use App\Modules\Crm\Http\ClientController;
 use App\Modules\Crm\Http\LeadController;
 use App\Modules\Crm\Http\TransferController;
@@ -52,6 +56,8 @@ Route::get('s/{code}/{card}/{size}.png', [ShareController::class, 'picture'])->w
 Route::get('s/{code}/{card?}', [ShareController::class, 'open'])->whereNumber('card')->name('share.open');
 Route::post('s/keep', [ShareController::class, 'keep'])->middleware('throttle:forms');
 Route::get('cards/{card}.png', [ShareController::class, 'preview'])->whereNumber('card')->middleware('throttle:120,1')->name('share.preview');
+Route::get('agents/apply', [AgentController::class, 'apply']);
+Route::post('agents/apply', [AgentController::class, 'applied'])->middleware('throttle:forms');
 Route::get('refer/join', [ShareController::class, 'join']);
 Route::post('refer/join', [ShareController::class, 'ask'])->middleware('throttle:forms');
 Route::post('enquiry', [EnquiryController::class, 'store'])->middleware('throttle:forms');
@@ -96,7 +102,23 @@ Route::middleware(['auth', 'password.confirm'])->group(function (): void {
 Route::middleware(['auth', 'guest.portal'])->prefix('portal')->name('portal.')->group(function (): void {
     Route::get('/', [PortalController::class, 'index'])->name('home');
     Route::get('account', fn () => Inertia::render('portal/account'))->name('account');
-    Route::middleware('role:client,affiliate')->group(function (): void {
+    Route::middleware('role:client,affiliate,agent')->group(function (): void {
+        Route::get('earnings', [EarningsController::class, 'show'])->name('earnings');
+        Route::post('earnings/bank', [EarningsController::class, 'payee'])->middleware('throttle:10,1')->name('earnings.bank');
+        Route::post('earnings/{commission}', [EarningsController::class, 'ask'])->whereNumber('commission')->middleware('throttle:30,1')->name('earnings.ask');
+        Route::get('statements/{item}', [EarningsController::class, 'statement'])->name('statement');
+    });
+    Route::middleware('role:agent')->prefix('agent')->group(function (): void {
+        Route::get('/', [AgentPortalController::class, 'index'])->name('agent');
+        Route::post('lesson', [AgentPortalController::class, 'lesson'])->name('agent.lesson');
+        Route::post('leads', [AgentPortalController::class, 'add'])->middleware('throttle:30,1')->name('agent.add');
+        Route::get('leads/{lead}', [AgentPortalController::class, 'show'])->name('agent.lead');
+        Route::post('leads/{lead}/log', [AgentPortalController::class, 'log'])->name('agent.log');
+        Route::put('leads/{lead}/stage', [AgentPortalController::class, 'stage'])->name('agent.stage');
+        Route::put('leads/{lead}/tasks/{task}', [AgentPortalController::class, 'done'])->name('agent.done');
+        Route::post('leads/{lead}/proposal', [AgentPortalController::class, 'proposal'])->name('agent.proposal');
+    });
+    Route::middleware('role:client,affiliate,agent')->group(function (): void {
         Route::get('share', [SharePortalController::class, 'show'])->name('share');
         Route::put('share', [SharePortalController::class, 'save'])->name('share.save');
         Route::post('share/terms', [SharePortalController::class, 'accept'])->name('share.terms');
@@ -235,6 +257,40 @@ Route::middleware(['auth', 'staff'])->prefix('hq')->name('hq.')->group(function 
         Route::post('share-terms', [ShareLibraryController::class, 'publish'])->name('share.terms.publish');
     });
     Route::post('clients/people/{person}/share', [ShareLibraryController::class, 'invite'])->middleware(['allow:leads.edit', 'throttle:30,1'])->name('share.invite');
+    Route::middleware('allow:commissions.view')->group(function (): void {
+        Route::get('commissions', [CommissionController::class, 'index'])->name('commissions');
+        Route::get('payouts', [CommissionController::class, 'payouts'])->name('payouts');
+        Route::get('payouts/{payout}', [CommissionController::class, 'payout'])->name('payouts.show');
+        Route::get('statements/{item}', [CommissionController::class, 'statement'])->name('statements');
+    });
+    Route::middleware('allow:commissions.prepare')->group(function (): void {
+        Route::post('commissions/approve', [CommissionController::class, 'approve'])->name('commissions.approve');
+        Route::put('commissions/{commission}', [CommissionController::class, 'hold'])->name('commissions.hold');
+        Route::post('commissions/{commission}/notes', [CommissionController::class, 'answer'])->name('commissions.answer');
+        Route::post('payouts', [CommissionController::class, 'prepare'])->name('payouts.prepare');
+        Route::post('payouts/{payout}/cancel', [CommissionController::class, 'cancel'])->name('payouts.cancel');
+        Route::get('payouts/{payout}/bank-file', [CommissionController::class, 'file'])->name('payouts.file');
+        Route::put('payouts/{payout}/items/{item}', [CommissionController::class, 'result'])->name('payouts.result');
+        Route::put('payouts/{payout}/paid', [CommissionController::class, 'allPaid'])->name('payouts.paid');
+        Route::put('payees/{payee}', [CommissionController::class, 'payee'])->name('payees.check');
+    });
+    Route::post('payouts/{payout}/approve', [CommissionController::class, 'decide'])->middleware('allow:commissions.approve')->name('payouts.approve');
+    Route::middleware('allow:agents.view')->group(function (): void {
+        Route::get('agents', [AgentController::class, 'index'])->name('agents');
+        Route::get('agents/{agent}', [AgentController::class, 'show'])->name('agents.show');
+    });
+    Route::middleware('allow:agents.manage')->prefix('agents/{agent}')->name('agents.')->group(function (): void {
+        Route::post('checks', [AgentController::class, 'checks'])->name('checks');
+        Route::post('contract', [AgentController::class, 'contract'])->name('contract');
+        Route::get('contract', [AgentController::class, 'contractFile'])->name('contract.file');
+        Route::post('train', [AgentController::class, 'train'])->name('train');
+        Route::post('approve', [AgentController::class, 'approve'])->name('approve');
+        Route::post('decline', [AgentController::class, 'decline'])->name('decline');
+        Route::post('suspend', [AgentController::class, 'suspend'])->name('suspend');
+        Route::put('target', [AgentController::class, 'target'])->name('target');
+    });
+    Route::put('agent-claims/{claim}', [AgentController::class, 'claim'])->middleware('allow:agents.manage')->name('agents.claim');
+    Route::put('leads/{lead}/agent', [AgentController::class, 'assign'])->middleware('allow:leads.edit')->name('leads.agent');
     Route::middleware('allow:leads.transfer')->group(function (): void {
         Route::get('transfer', [TransferController::class, 'index'])->name('transfer');
         Route::post('transfer/preview', [TransferController::class, 'preview'])->name('transfer.preview');

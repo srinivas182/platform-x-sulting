@@ -3,10 +3,14 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Modules\Agents\Models\Agent;
+use App\Modules\Billing\Events\MoneyCleared;
+use App\Modules\Billing\Events\MoneyReturned;
 use App\Modules\Billing\Events\ProposalAccepted;
 use App\Modules\Billing\Models\Proposal;
 use App\Modules\Booking\Models\Booking;
 use App\Modules\Checks\Models\CheckResult;
+use App\Modules\Commissions\WorkPayment;
 use App\Modules\Crm\Intake;
 use App\Modules\Crm\LeadScore;
 use App\Modules\Crm\Models\Lead;
@@ -65,8 +69,14 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
+        Event::listen(MoneyCleared::class, fn (MoneyCleared $e) => WorkPayment::dispatch($e->payment));
+        Event::listen(MoneyReturned::class, fn (MoneyReturned $e) => WorkPayment::dispatch($e->payment));
         Event::listen(ProposalAccepted::class, fn (ProposalAccepted $e) => app(Delivery::class)->open(Proposal::query()->findOrFail($e->proposal)));
         Event::listen(PersonJoined::class, fn (PersonJoined $e) => app(Guests::class)->joined(User::query()->findOrFail($e->user)));
+        Event::listen(PersonJoined::class, function (PersonJoined $e): void {
+            $u = User::query()->findOrFail($e->user);
+            Agent::query()->whereNull('user_id')->whereHas('person', fn ($q) => $q->where('email', $u->email))->update(['user_id' => $u->id]);
+        });
 
         // Mail uses the server connected in HQ, so nobody edits files to set it up.
         Event::listen(JobProcessing::class, function (): void {

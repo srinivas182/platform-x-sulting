@@ -1,6 +1,6 @@
 import { Cards } from '@/components/share';
 import { Tabs } from '@/components/work';
-import { Brackets, Button, cx, Dialog, Empty, Tag, Tick } from '@/components/ui';
+import { Brackets, Button, ButtonLink, cx, Dialog, Empty, Tag, Tick } from '@/components/ui';
 import PortalLayout from '@/layouts/portal';
 import { type Card, type MyLink } from '@/lib/share';
 import { day } from '@/lib/shared';
@@ -26,7 +26,7 @@ export default function Share({ cards, link, open, earns, rates, terms, states, 
             {tab === 'earn' && <div className="grid items-start gap-7 lg:grid-cols-[1fr_340px]">
                 <div className="space-y-6">
                     <Brackets><section className="bg-white p-5 sm:p-7">{!open ? <><h2 className="text-2xl">Earning is not open yet</h2><p className="mt-2">You can share today. We are finishing the terms, and we will show them here first. Nothing is earned before that.</p></> : terms?.accepted ? <><h2 className="text-2xl">You can earn</h2><p className="mt-2">You agreed on {day(terms.accepted)}. {link.paused ? 'Your link is paused.' : earns && 'When someone you refer becomes a client and pays us, your share appears here.'}</p></> : <><h2 className="text-2xl">Agree to the terms to start earning</h2><p className="mt-2 mb-5">It takes two minutes. Until then you can share, but nothing is earned.</p><Button onClick={() => setRead(true)}>Read the terms</Button></>}</section></Brackets>
-                    <section className="panel p-5 sm:p-6"><h2 className="text-lg">Your earnings</h2><p className="mt-2 text-muted">Nothing yet. A click, a check or a meeting does not earn. A client’s payment does.</p></section>
+                    <section className="panel p-5 sm:p-6"><h2 className="text-lg">Your earnings</h2><p className="mt-2 text-muted">A click, a check or a meeting does not earn. A client’s payment does.</p><ButtonLink small kind="line" className="mt-4" href="/portal/earnings">See my earnings</ButtonLink></section>
                     {terms && <section className="panel p-5 sm:p-6"><h2 className="text-lg">The terms</h2><Button small kind="line" className="mt-3" onClick={() => setRead(true)}>Read version {terms.version}</Button></section>}
                 </div>
                 <aside className="panel p-5 sm:p-6"><h2 className="text-lg">How it works</h2><ol className="mt-3 list-decimal space-y-2.5 pl-5"><li>You share a card.</li><li>They take a free check and choose for themselves.</li><li>They become a client and pay us.</li><li>We check it, then pay you in rand.</li></ol>{rates.length > 0 && <dl className="mt-5 divide-y divide-line border-t border-line">{rates.map((r) => <div key={r.label} className="flex justify-between gap-4 py-2.5"><dt>{r.label}</dt><dd className="text-right font-semibold">{r.value}</dd></div>)}</dl>}<p className="mt-4 text-sm text-muted">Work for government, claims, law and funding does not earn. Nor does your own company or employer.</p></aside>

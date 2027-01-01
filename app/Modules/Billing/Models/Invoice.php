@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property int $net_cents
  * @property int $vat_cents
  * @property int $total_cents
+ * @property int $passed_cents
  * @property int $balance_cents
  * @property string $state
  * @property Carbon|null $send_on
@@ -38,7 +39,7 @@ class Invoice extends Model
 
     protected $guarded = [];
 
-    protected $attributes = ['number' => null, 'proposal_id' => null, 'state' => 'draft', 'send_on' => null, 'issued_on' => null, 'due_on' => null, 'seller' => null, 'bill_to' => null, 'reminded_at' => null];
+    protected $attributes = ['number' => null, 'proposal_id' => null, 'passed_cents' => 0, 'state' => 'draft', 'send_on' => null, 'issued_on' => null, 'due_on' => null, 'seller' => null, 'bill_to' => null, 'reminded_at' => null];
 
     protected function casts(): array
     {

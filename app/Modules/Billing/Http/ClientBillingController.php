@@ -45,7 +45,7 @@ class ClientBillingController
 
         return Inertia::render('site/proposal', [
             'proposal' => ['token' => $p->token, 'reference' => $p->reference, 'status' => $status, 'title' => $p->title, 'for' => $p->lead->company->name ?? $p->lead->person->name] + ($live ? [
-                'content' => [...$p->content, 'lines' => array_map(fn (array $l): array => [...$l, 'each' => $l['each'] / 100], $p->content['lines'])], 'terms' => $p->terms, 'discount' => $p->discount, 'vatRate' => $p->vat_rate, 'hash' => $p->fingerprint(),
+                'content' => [...$p->content, 'lines' => array_map(fn (array $l): array => ['text' => $l['text'], 'qty' => $l['qty'], 'each' => $l['each'] / 100], $p->content['lines'])], 'terms' => $p->terms, 'discount' => $p->discount, 'vatRate' => $p->vat_rate, 'hash' => $p->fingerprint(),
                 'sums' => ['subtotal' => $p->subtotal_cents / 100, 'discount' => $p->discount_cents / 100, 'vat' => $p->vat_cents / 100, 'total' => $p->total_cents / 100], 'until' => $p->valid_until?->format('Y-m-d'), 'from' => ['name' => $p->author->name, 'job' => $p->author->job_title],
                 'signature' => $p->signature ? ['name' => $p->signature['name'], 'role' => $p->signature['role'], 'at' => $p->signature['at']] : null,
             ] : []),
@@ -100,7 +100,7 @@ class ClientBillingController
         $i = $this->bill($token);
 
         return Inertia::render('site/invoice', [
-            'invoice' => ['token' => $i->token, 'number' => $i->number, 'state' => $i->shown(), 'label' => $i->label, 'lines' => array_map(fn (array $l): array => [...$l, 'each' => $l['each'] / 100], $i->lines), 'net' => $i->net_cents / 100, 'vat' => $i->vat_cents / 100, 'vatRate' => $i->vat_rate, 'total' => $i->total_cents / 100, 'received' => $ledger->received($i) / 100, 'credited' => (int) $i->credits()->sum('amount_cents') / 100, 'balance' => $i->balance_cents / 100, 'issued' => $i->issued_on?->format('Y-m-d'), 'due' => $i->due_on?->format('Y-m-d'), 'seller' => $i->seller, 'billTo' => $i->bill_to],
+            'invoice' => ['token' => $i->token, 'number' => $i->number, 'state' => $i->shown(), 'label' => $i->label, 'lines' => array_map(fn (array $l): array => ['text' => $l['text'], 'qty' => $l['qty'], 'each' => $l['each'] / 100], $i->lines), 'net' => $i->net_cents / 100, 'vat' => $i->vat_cents / 100, 'vatRate' => $i->vat_rate, 'total' => $i->total_cents / 100, 'received' => $ledger->received($i) / 100, 'credited' => (int) $i->credits()->sum('amount_cents') / 100, 'balance' => $i->balance_cents / 100, 'issued' => $i->issued_on?->format('Y-m-d'), 'due' => $i->due_on?->format('Y-m-d'), 'seller' => $i->seller, 'billTo' => $i->bill_to],
             'checking' => $i->payments()->whereIn('status', ['proof', 'check'])->exists(), 'online' => $paystack->on() && ! empty($i->bill_to['email']), 'refused' => $i->payments()->where('status', 'refused')->latest('id')->value('note'),
             'meta' => $this->site->meta("Invoice {$i->number}", 'A private invoice.', "/invoices/{$token}", false),
         ]);
