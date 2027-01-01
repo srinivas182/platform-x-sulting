@@ -15,6 +15,8 @@ enum Permission: string
     case ChecksApprove = 'checks.approve';
     case LeadsView = 'leads.view';
     case LeadsEdit = 'leads.edit';
+    case MeetingsView = 'meetings.view';
+    case MeetingsManage = 'meetings.manage';
     case PeopleManage = 'people.manage';
     case SettingsView = 'settings.view';
     case SettingsEdit = 'settings.edit';
@@ -35,6 +37,8 @@ enum Permission: string
             self::ChecksApprove => 'Approve scoring',
             self::LeadsView => 'See enquiries',
             self::LeadsEdit => 'Work on enquiries',
+            self::MeetingsView => 'Take meetings',
+            self::MeetingsManage => 'Set everyone’s meeting times',
             self::PeopleManage => 'Invite people and change access',
             self::SettingsView => 'See business settings',
             self::SettingsEdit => 'Change and approve business settings',

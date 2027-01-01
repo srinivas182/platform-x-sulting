@@ -3,12 +3,14 @@ import { EnquiryForm, Heading, Hero, Made, ServiceRow, Wide } from '@/components
 import type { Card, Choice } from '@/components/site/types';
 import { Brackets, ButtonLink, Tag } from '@/components/ui';
 import SiteLayout from '@/layouts/site';
+import { usePage } from '@inertiajs/react';
 import { Check, X } from 'lucide-react';
 
 type Pair = { title: string; text: string };
 type Full = Card & { content: { for: string[]; gets: string[]; not: string[]; steps: Pair[]; faqs: Pair[] }; duration: string | null; lead: string | null; check: string; checkHref: string | null; partner: string | null };
 
 export default function Service({ service: s, related, choices }: { service: Full; related: Card[]; choices: Choice[] }) {
+    const canBook = usePage().props.canBook as boolean;
     return (
         <SiteLayout>
             <Hero title={s.question} text={s.summary} side={
@@ -17,7 +19,7 @@ export default function Service({ service: s, related, choices }: { service: Ful
                     <p className="mt-3 font-display text-[28px] leading-tight font-semibold text-navy">{s.price ?? 'Fixed price'}</p>
                     <p className="text-muted">{s.price ? 'Excluding VAT' : 'You see it and agree it before we start'}</p>
                     <dl className="my-5 divide-y divide-line border-y border-line">{s.duration && <div className="flex justify-between gap-4 py-3"><dt>Time needed</dt><dd className="font-semibold">{s.duration}</dd></div>}{s.lead && <div className="flex justify-between gap-4 py-3"><dt>Led by</dt><dd className="font-semibold">{s.lead}</dd></div>}<div className="py-3"><Made by={s.delivery} />{s.partner && <p className="mt-1 pl-[30px] font-semibold">{s.partner}</p>}</div></dl>
-                    {s.checkHref ? <><ButtonLink href={s.checkHref} className="w-full">Take the free check</ButtonLink><a href="#ask" className="link mt-2 flex min-h-11 items-center justify-center">Or ask a question</a></> : <ButtonLink href="#ask" className="w-full">Ask about this</ButtonLink>}
+                    {s.checkHref ? <><ButtonLink href={s.checkHref} className="w-full">Take the free check</ButtonLink><a href="#ask" className="link mt-2 flex min-h-11 items-center justify-center">Or ask a question</a></> : <ButtonLink href="#ask" className="w-full">Ask about this</ButtonLink>}{canBook && <ButtonLink kind="line" href={`/book?service=${s.code}`} className="mt-2 w-full">Book a free call</ButtonLink>}
                 </div></Brackets>
             }>{!s.live && <Tag tone="warn">Only staff can see this page</Tag>}</Hero>
             <Wide className="grid gap-x-20 gap-y-12 py-14 sm:py-16 md:grid-cols-2">

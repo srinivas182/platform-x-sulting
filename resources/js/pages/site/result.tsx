@@ -2,7 +2,7 @@ import type { Result } from '@/components/checks/logic';
 import { Findings, ScoreCard } from '@/components/checks/result-view';
 import { Offer, Wide } from '@/components/site/parts';
 import type { Card } from '@/components/site/types';
-import { Brackets, Button, Field, Tick } from '@/components/ui';
+import { Brackets, Button, ButtonLink, Field, Tick } from '@/components/ui';
 import SiteLayout from '@/layouts/site';
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { Download } from 'lucide-react';
@@ -25,8 +25,9 @@ export default function ResultPage({ result: r, token, claimed, emailed, check, 
 
 function Claim({ token, claimed, emailed, name }: { token: string; claimed: boolean; emailed: boolean; name: string }) {
     const pages = (usePage().props.pages ?? []) as string[];
+    const canBook = usePage().props.canBook as boolean;
     const f = useForm({ name: '', email: '', company: '', phone: '', call: false, may_market: false, website: '' });
-    if (claimed) return <div role="status" className="border-[1.5px] border-navy p-6"><h2 className="text-xl">Your report is ready</h2><p className="mt-2 mb-5">{emailed ? 'We are also emailing you a copy.' : 'Keep a copy for your next meeting.'}</p><a className="btn btn-main w-full" href={`/results/${token}/report.pdf`}><Download size={19} aria-hidden />Download the PDF<span className="sr-only"> of your {name}</span></a></div>;
+    if (claimed) return <div role="status" className="border-[1.5px] border-navy p-6"><h2 className="text-xl">Your report is ready</h2><p className="mt-2 mb-5">{emailed ? 'We are also emailing you a copy.' : 'Keep a copy for your next meeting.'}</p><a className="btn btn-main w-full" href={`/results/${token}/report.pdf`}><Download size={19} aria-hidden />Download the PDF<span className="sr-only"> of your {name}</span></a>{canBook && <div className="mt-6 border-t border-line pt-5"><h3 className="text-base">Want someone to talk you through it?</h3><p className="mt-1 mb-4 text-muted">A free 30-minute call. We will have your result ready.</p><ButtonLink kind="line" href={`/book?r=${token}`} className="w-full">Choose a time</ButtonLink></div>}</div>;
     return (
         <form className="relative space-y-5 border-[1.5px] border-navy p-5 sm:p-6" onSubmit={(e) => { e.preventDefault(); f.post(`/results/${token}`, { preserveScroll: true }); }}>
             <div><h2 className="text-xl">Keep this as a report</h2><p className="mt-1 text-muted">A PDF with your score, your first step and your answers.</p></div>

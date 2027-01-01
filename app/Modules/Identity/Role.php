@@ -56,9 +56,9 @@ enum Role: string
         return match ($this) {
             self::Admin => Permission::cases(),
             self::Marketing => [Permission::HqAccess, Permission::ContentView, Permission::ContentEdit, Permission::CatalogueView, Permission::LeadsView],
-            self::Sales => [Permission::HqAccess, Permission::ContentView, Permission::CatalogueView, Permission::LeadsView, Permission::LeadsEdit],
+            self::Sales => [Permission::HqAccess, Permission::ContentView, Permission::CatalogueView, Permission::LeadsView, Permission::LeadsEdit, Permission::MeetingsView],
             self::Finance => [Permission::HqAccess, Permission::CatalogueView, Permission::SettingsView, Permission::HistoryMoney],
-            self::Consultant => [Permission::HqAccess, Permission::CatalogueView, Permission::ChecksEdit, Permission::ChecksApprove],
+            self::Consultant => [Permission::HqAccess, Permission::CatalogueView, Permission::ChecksEdit, Permission::ChecksApprove, Permission::MeetingsView],
             self::Partner, self::Agent, self::Affiliate, self::Client => [],
         };
     }

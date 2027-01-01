@@ -2,7 +2,7 @@ import { Button, Brackets, ButtonLink, Area, cx, Field, Select, Tag, Tick } from
 import { million, priceEffect, salesStops } from '@/lib/margin';
 import { day } from '@/lib/shared';
 import { Link, useForm, usePage } from '@inertiajs/react';
-import { Check } from 'lucide-react';
+import { Check, ChevronRight } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { type Article, type Card, type CheckCard, type Choice, madeBy, tint } from './types';
 
@@ -90,7 +90,7 @@ export function ArticleRow({ a }: { a: Article }) {
 }
 
 export function CheckList({ checks }: { checks: CheckCard[] }) {
-    return <ul className="mt-9 border-b border-line">{checks.map((c) => <li key={c.href}><Link href={c.href} className="group flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-line py-6"><span className="h-12 w-2 shrink-0" style={{ background: tint[c.problem] }} aria-hidden /><span className="flex-1 basis-56"><span className="block font-display text-xl font-semibold text-navy group-hover:underline">{c.question}</span><span className="text-muted">{c.name}, about {Math.max(2, Math.round(c.count / 3.5))} minutes</span></span><span className="btn btn-line w-full sm:w-auto">Start<span className="sr-only"> the {c.name}</span></span></Link></li>)}</ul>;
+    return <ul className="mt-9 border-b border-line">{checks.map((c) => <li key={c.href}><Link href={c.href} className="group flex items-center gap-x-4 border-t border-line py-4 sm:gap-x-8 sm:py-6"><span className="h-12 w-2 shrink-0" style={{ background: tint[c.problem] }} aria-hidden /><span className="min-w-0 flex-1"><span className="block font-display text-xl font-semibold text-navy group-hover:underline">{c.question}</span><span className="text-muted">{c.name}, about {Math.max(3, Math.round(c.count / 3.5))} minutes</span></span><ChevronRight size={22} className="shrink-0 text-muted sm:hidden" aria-hidden /><span className="btn btn-line hidden sm:inline-flex">Start<span className="sr-only"> the {c.name}</span></span></Link></li>)}</ul>;
 }
 
 export const Made = ({ by }: { by: Card['delivery'] }) => <p className="flex gap-2.5"><Check size={20} className="mt-0.5 shrink-0 text-green" aria-hidden />{madeBy[by]}</p>;

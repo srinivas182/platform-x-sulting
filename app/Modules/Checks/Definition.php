@@ -49,9 +49,9 @@ final class Definition
         return [
             'intro' => $s($in['intro'] ?? '', 300), 'questions' => $questions, 'areas' => $areas, 'bands' => $bands,
             'value' => [
-                'kind' => in_array($v['kind'] ?? '', ['percent', 'project'], true) ? $v['kind'] : 'none',
+                'kind' => in_array($v['kind'] ?? '', ['percent', 'product', 'project'], true) ? $v['kind'] : 'none',
                 'base' => $id($v['base'] ?? ''), 'spent' => $id($v['spent'] ?? ''), 'done' => $id($v['done'] ?? ''), 'low' => $n($v['low'] ?? 1, 0, 100), 'high' => $n($v['high'] ?? 2, 0, 100),
-                'title' => $s($v['title'] ?? '', 120), 'text' => $s($v['text'] ?? '', 300), 'assumptions' => array_values(array_filter(array_map(fn ($x): string => $s($x, 200), $list($v['assumptions'] ?? [])))),
+                'times' => $n($v['times'] ?? 1, 1, 366), 'title' => $s($v['title'] ?? '', 120), 'text' => $s($v['text'] ?? '', 300), 'assumptions' => array_values(array_filter(array_map(fn ($x): string => $s($x, 200), $list($v['assumptions'] ?? [])))),
             ],
         ];
     }
@@ -111,7 +111,8 @@ final class Definition
             $types = array_column($d['questions'], 'type', 'id');
             $add(($types[$v['base']] ?? '') !== 'money', 'The rand estimate needs a rand question to start from.');
             $add($v['title'] === '' || $v['text'] === '' || $v['assumptions'] === [], 'Explain the rand estimate and list what it assumes.');
-            $add($v['kind'] === 'percent' && ($v['low'] <= 0 || $v['high'] <= $v['low']), 'The rand estimate needs a low and a higher percentage.');
+            $add(in_array($v['kind'], ['percent', 'product'], true) && ($v['low'] <= 0 || $v['high'] <= $v['low']), 'The rand estimate needs a low and a higher percentage.');
+            $add($v['kind'] === 'product' && ($types[$v['spent']] ?? '') !== 'slider', 'The rand estimate needs a slider to multiply by.');
             $add($v['kind'] === 'project' && (($types[$v['spent']] ?? '') !== 'slider' || ($types[$v['done']] ?? '') !== 'slider'), 'The project estimate needs sliders for money spent and work done.');
         }
 

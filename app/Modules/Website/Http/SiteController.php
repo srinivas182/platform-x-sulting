@@ -93,7 +93,7 @@ class SiteController
 
     public function sitemap(): HttpResponse
     {
-        $paths = ['/checks', '/services', '/sectors', '/insights', '/contact'];
+        $paths = ['/book', '/checks', '/services', '/sectors', '/insights', '/contact'];
         foreach (Page::query()->whereHas('versions', fn ($q) => $q->where('live_from', '<=', now()))->get() as $p) {
             $paths[] = $p->path();
         }
@@ -108,7 +108,7 @@ class SiteController
 
     public function robots(): HttpResponse
     {
-        $body = app()->isProduction() ? "User-agent: *\nDisallow: /hq\nDisallow: /login\nDisallow: /results\nSitemap: ".url('/sitemap.xml')."\n" : "User-agent: *\nDisallow: /\n";
+        $body = app()->isProduction() ? "User-agent: *\nDisallow: /hq\nDisallow: /login\nDisallow: /results\nDisallow: /bookings\nSitemap: ".url('/sitemap.xml')."\n" : "User-agent: *\nDisallow: /\n";
 
         return response($body)->header('Content-Type', 'text/plain');
     }

@@ -6,7 +6,7 @@ import { Menu, X } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 
 /** These always exist. Every other link shows only once its page is published. */
-const fixed = ['/checks', '/services', '/sectors', '/insights', '/contact'];
+const fixed = ['/book', '/checks', '/services', '/sectors', '/insights', '/contact'];
 const all = [['/checks', 'Free checks'], ['/services', 'Services'], ['/sectors', 'Sectors'], ['/how-we-work', 'How we work'], ['/insights', 'Insights'], ['/about', 'About']];
 
 export default function SiteLayout({ children, bare }: { children: ReactNode; bare?: boolean }) {
@@ -16,6 +16,7 @@ export default function SiteLayout({ children, bare }: { children: ReactNode; ba
     const path = url.split(/[?#]/)[0];
     const ready = ([h]: string[]) => !!bare || fixed.includes(h) || (props.pages as string[]).includes(h.slice(1));
     const links = all.filter(ready);
+    const talk = props.canBook ? '/book' : '/contact';
     const [open, setOpen] = useState(false);
     useEffect(() => {
         const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
@@ -32,10 +33,10 @@ export default function SiteLayout({ children, bare }: { children: ReactNode; ba
                 <div className="mx-auto flex h-[76px] max-w-6xl items-center gap-7 px-4 sm:px-6">
                     <Link href="/" className="mr-auto"><Logo className="h-9 sm:h-11" /></Link>
                     <nav aria-label="Main" className="hidden gap-7 lg:flex">{links.map(([h, l]) => <Link key={h} href={h} aria-current={on(h) ? 'page' : undefined} className={cx('py-2 hover:text-gold', on(h) && 'text-gold')}>{l}</Link>)}</nav>
-                    <ButtonLink href="/contact" className="hidden sm:inline-flex">Talk to us</ButtonLink>
+                    <ButtonLink href={talk} className="hidden sm:inline-flex">Talk to us</ButtonLink>
                     <button type="button" className="grid size-11 place-items-center lg:hidden" aria-expanded={open} aria-controls="menu" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}>{open ? <X size={26} /> : <Menu size={26} />}</button>
                 </div>
-                {open && <nav id="menu" aria-label="Main" className="absolute inset-x-0 top-full border-t border-navy-3 bg-navy px-4 pb-6 lg:hidden"><ul>{[...links, ['/contact', 'Talk to us']].map(([h, l]) => <li key={h}><Link href={h} onClick={() => setOpen(false)} className="flex min-h-13 items-center border-b border-navy-3 text-lg">{l}</Link></li>)}</ul></nav>}
+                {open && <nav id="menu" aria-label="Main" className="absolute inset-x-0 top-full border-t border-navy-3 bg-navy px-4 pb-6 lg:hidden"><ul>{[...links, [talk, 'Talk to us']].map(([h, l]) => <li key={h}><Link href={h} onClick={() => setOpen(false)} className="flex min-h-13 items-center border-b border-navy-3 text-lg">{l}</Link></li>)}</ul></nav>}
             </header>
             <main id="main" className="flex-1">{children}</main>
             <footer className="on-dark bg-navy text-[#c9d4e6]">
