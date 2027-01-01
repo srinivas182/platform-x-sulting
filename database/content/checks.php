@@ -131,7 +131,8 @@ return [
             $choice('only', 'risk', 'Could you replace your most important supplier within a month?', [['Yes, we have another ready', 100], ['With difficulty', 45], ['No', 5]]),
             $choice('quality', 'value', 'Do you measure delivery and quality for your main suppliers?', [['Yes, regularly', 100], ['Only when there is a problem', 40], ['No', 10]]),
             $choice('stock', 'scale', 'What usually happens with stock or materials?', [['We have what we need, when we need it', 100], ['We sometimes run out', 50], ['We hold too much and still run out', 10], ['We do not hold stock', 80]]),
-            ['id' => 'spend', 'type' => 'money', 'area' => '', 'text' => 'How much do you pay suppliers in a year?', 'help' => 'We use this only to show a rand estimate. You can skip it.', 'required' => false, 'min' => 0, 'max' => 100000000000],
+            ['id' => 'spend', 'type' => 'money', 'area' => '', 'text' => 'How much do you pay your top 20 suppliers in a year?', 'help' => 'We use this only to show a rand estimate. You can skip it.', 'required' => false, 'min' => 0, 'max' => 100000000000],
+            ['id' => 'open', 'type' => 'slider', 'area' => '', 'text' => 'How much of that could you negotiate or move?', 'help' => 'Leave out fixed prices and contracts you cannot change.', 'required' => false, 'min' => 0, 'max' => 100, 'unit' => '%'],
         ],
         'areas' => [
             'price' => ['weight' => 30, 'gap' => 'You may be paying old prices, or prices nobody has checked.', 'action' => 'Choose your three biggest purchases and ask two other suppliers for a price on each.'],
@@ -141,7 +142,7 @@ return [
             'scale' => ['weight' => 10, 'gap' => 'Your stock may not match what you use.', 'action' => 'Find the ten items you hold the most of. Check when each was last used.'],
         ],
         'bands' => $bands('Supplier spending needs attention. A few quick checks could free up cash.', 'You have some control. Comparing prices and agreeing limits would help.', 'You buy carefully. Keep testing your biggest purchases every year.'),
-        'value' => ['kind' => 'percent', 'base' => 'spend', 'low' => 2, 'high' => 5, 'title' => 'What paying 2% to 5% less would save each year', 'text' => 'This shows what a saving of that size would be worth. It does not say you will find it.', 'assumptions' => ['You buy the same amount and quality.', 'Your yearly figure is right.', 'The 2% and 5% are examples, not a finding about your business.']],
+        'value' => ['kind' => 'product', 'base' => 'spend', 'spent' => 'open', 'times' => 1, 'low' => 3, 'high' => 6, 'title' => 'What paying 3% to 6% less on that part would save each year', 'text' => 'This shows what a saving of that size would be worth. It does not say you will find it.', 'assumptions' => ['You buy the same amount and quality.', 'Your two figures are right.', 'The 3% and 6% are examples, not a finding about your business.']],
     ],
     'S07' => [
         'intro' => 'About three minutes. Find the repeat work worth removing first.',

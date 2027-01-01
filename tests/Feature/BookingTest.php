@@ -280,3 +280,11 @@ test('no screen replaces the signed-in person with its own data', function () {
         $this->get($check)->assertOk()->assertInertia(fn (Assert $p) => $p->has('me.can')->has('brand.name'));
     }
 });
+
+test('the supplier example in the requirements gives the agreed result', function () {
+    $this->artisan('site:install');
+    $d = Check::query()->where('slug', 'supplier-spend-check')->firstOrFail()->definition;
+    // R18 million x 40% = R7.2 million. 3% is R216,000 and 6% is R432,000, shown in two figures.
+    $v = Scorer::score($d, ['spend' => 18_000_000, 'open' => 40], null)['value'];
+    expect($v['low'])->toBe(220_000)->and($v['high'])->toBe(430_000);
+});
