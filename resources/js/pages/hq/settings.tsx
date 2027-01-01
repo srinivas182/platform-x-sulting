@@ -1,4 +1,4 @@
-import { Area, Button, Dialog, Field, Tag } from '@/components/ui';
+import { Area, Button, Dialog, Field, Tag, Select } from '@/components/ui';
 import HqLayout from '@/layouts/hq';
 import { day, dayTime, rand, useShared } from '@/lib/shared';
 import { useForm } from '@inertiajs/react';
@@ -62,7 +62,7 @@ function Edit({ s, done }: { s: Setting; done: () => void }) {
     const unit = ['days', 'months', 'minutes'].includes(s.type) ? s.type : s.type === 'percent' ? '%' : undefined;
     return (
         <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); f.put(`/hq/settings/${s.key}`, { preserveScroll: true, onSuccess: done }); }}>
-            {s.type === 'notes' ? <Area label="New value" help={s.help} autoFocus rows={4} maxLength={400} value={f.data.value} onChange={(e) => f.setData('value', e.target.value)} error={f.errors.value} /> : <Field label="New value" help={s.help} autoFocus required={!['optional', 'vat'].includes(s.type)} inputMode={['text', 'email', 'optional'].includes(s.type) ? undefined : 'decimal'} before={s.type === 'money' ? 'R' : undefined} after={unit} value={f.data.value} onChange={(e) => f.setData('value', s.type === 'money' ? e.target.value.replace(/[\s,]/g, '') : e.target.value)} error={f.errors.value} />}
+            {s.type === 'switch' ? <Select label="New value" help={s.help} value={f.data.value || 'off'} onChange={(e) => f.setData('value', e.target.value)} error={f.errors.value}><option value="off">Off</option><option value="on">On</option></Select> : s.type === 'notes' ? <Area label="New value" help={s.help} autoFocus rows={4} maxLength={400} value={f.data.value} onChange={(e) => f.setData('value', e.target.value)} error={f.errors.value} /> : <Field label="New value" help={s.help} autoFocus required={!['optional', 'vat'].includes(s.type)} inputMode={['text', 'email', 'optional'].includes(s.type) ? undefined : 'decimal'} before={s.type === 'money' ? 'R' : undefined} after={unit} value={f.data.value} onChange={(e) => f.setData('value', s.type === 'money' ? e.target.value.replace(/[\s,]/g, '') : e.target.value)} error={f.errors.value} />}
             {s.money && <Field label="Start on" help="Leave empty to start now." optional type="date" value={f.data.starts_on} onChange={(e) => f.setData('starts_on', e.target.value)} error={f.errors.starts_on} />}
             {s.money && <Field label="Why" optional={!changed} help="Kept in the history." value={f.data.reason} onChange={(e) => f.setData('reason', e.target.value)} error={f.errors.reason} />}
             <Button type="submit" busy={f.processing} className="w-full">{s.sample ? (changed ? 'Save and approve' : `Approve ${s.shown}`) : 'Save'}</Button>

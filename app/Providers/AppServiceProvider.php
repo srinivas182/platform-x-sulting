@@ -54,6 +54,7 @@ class AppServiceProvider extends ServiceProvider
         }
         RateLimiter::for('checks', fn (Request $r) => Limit::perMinute(10)->by($r->ip()));
         RateLimiter::for('steps', fn (Request $r) => Limit::perMinute(60)->by($r->ip()));
+        RateLimiter::for('chat', fn (Request $r) => [Limit::perMinute(12)->by($r->ip()), Limit::perDay(150)->by($r->ip())]);
         RateLimiter::for('forms', fn (Request $r) => [Limit::perMinute(5)->by($r->ip()), Limit::perDay(40)->by($r->ip())]);
 
         // The website, checks and bookings all feed one client record.

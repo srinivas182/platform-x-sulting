@@ -2,12 +2,21 @@ import type { Meta } from '@/components/site/types';
 import { ButtonLink, cx, Logo, Notice, Slogan } from '@/components/ui';
 import { useShared } from '@/lib/shared';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { Menu, X } from 'lucide-react';
-import { type ReactNode, useEffect, useState } from 'react';
+import { Menu, MessageCircleQuestion, X } from 'lucide-react';
+import { lazy, type ReactNode, Suspense, useCallback, useEffect, useState } from 'react';
+
+const Assistant = lazy(() => import('@/components/site/assistant'));
 
 /** These always exist. Every other link shows only once its page is published. */
 const fixed = ['/book', '/checks', '/services', '/sectors', '/insights', '/contact'];
 const all = [['/checks', 'Free checks'], ['/services', 'Services'], ['/sectors', 'Sectors'], ['/how-we-work', 'How we work'], ['/insights', 'Insights'], ['/about', 'About']];
+
+/** A small button. The assistant itself loads only when someone opens it. */
+function Helper() {
+    const [open, setOpen] = useState(false);
+    const close = useCallback(() => { setOpen(false); setTimeout(() => document.getElementById('ask-us')?.focus()); }, []);
+    return open ? <Suspense><Assistant onClose={close} /></Suspense> : <button id="ask-us" type="button" onClick={() => setOpen(true)} className="fixed right-4 bottom-4 z-40 flex min-h-12 items-center gap-2 rounded-full border-2 border-navy bg-white px-5 font-semibold text-navy shadow-lg hover:bg-wash sm:right-6 sm:bottom-6"><MessageCircleQuestion size={20} aria-hidden />Ask a question</button>;
+}
 
 export default function SiteLayout({ children, bare, quiet }: { children: ReactNode; bare?: boolean; quiet?: boolean }) {
     const { brand, me } = useShared();
@@ -48,6 +57,7 @@ export default function SiteLayout({ children, bare, quiet }: { children: ReactN
                     <div className={cx('flex flex-wrap gap-x-7 gap-y-1 text-sm', !quiet && 'mt-10 border-t border-navy-3 pt-6')}><span>© {new Date().getFullYear()} {brand.name}</span>{[['/privacy', 'Privacy'], ['/terms', 'Terms']].filter(ready).map(([h, l]) => <Link key={h} href={h} className="hover:text-white">{l}</Link>)}<span className="md:ml-auto">No tracking cookies on this website</span></div>
                 </div>
             </footer>
+            {!quiet && !!props.assistant && <Helper />}
             <Notice />
         </div>
     );

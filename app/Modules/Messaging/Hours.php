@@ -36,7 +36,7 @@ final class Hours
     {
         $d = CarbonImmutable::instance($at)->setTimezone('Africa/Johannesburg');
         $free = fn (CarbonImmutable $x): bool => $x->isWeekend() || Holidays::on($x) !== null;
-        while ($free($d)) {
+        while ($days < 1 && $free($d)) {
             $d = $d->addDay();
         }
         for ($n = 0; $n < $days; $n++) {

@@ -1,13 +1,15 @@
 import { cx, Logo, Notice } from '@/components/ui';
 import { useShared } from '@/lib/shared';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Megaphone, Workflow, HandCoins, UserRoundCheck, HeartHandshake, Share2, Banknote, BriefcaseBusiness, BookOpen, CalendarDays, CircleUser, FileSignature, Building2, Gauge, History, Kanban, Layers, LogOut, Menu, PanelsTopLeft, Plug, Search, Settings, Sun, Users, X } from 'lucide-react';
+import { ChartColumn, MessagesSquare, Sparkles, Megaphone, Workflow, HandCoins, UserRoundCheck, HeartHandshake, Share2, Banknote, BriefcaseBusiness, BookOpen, CalendarDays, CircleUser, FileSignature, Building2, Gauge, History, Kanban, Layers, LogOut, Menu, PanelsTopLeft, Plug, Search, Settings, Sun, Users, X } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
 type Item = { label: string; href: string; icon: typeof Sun; needs: string[]; words: string };
 export const nav: { group: string; items: Item[] }[] = [
     { group: 'Work', items: [
         { label: 'Today', href: '/hq', icon: Sun, needs: ['hq.access'], words: 'home dashboard launch checklist' },
+        { label: 'Ask', href: '/hq/ask', icon: Sparkles, needs: ['hq.access'], words: 'assistant bot claude find summarise draft question help' },
+        { label: 'Reports', href: '/hq/reports', icon: ChartColumn, needs: ['reports.founder', 'reports.sales', 'reports.marketing', 'reports.finance', 'reports.delivery'], words: 'dashboard numbers revenue income margin conversion export pdf csv' },
         { label: 'Meetings', href: '/hq/meetings', icon: CalendarDays, needs: ['meetings.view'], words: 'calls calendar booking availability times' },
         { label: 'Leads', href: '/hq/leads', icon: Kanban, needs: ['leads.view'], words: 'pipeline board sales enquiries messages hot' },
         { label: 'Proposals', href: '/hq/proposals', icon: FileSignature, needs: ['billing.view', 'proposals.draft'], words: 'quote price sign accept templates terms' },
@@ -21,6 +23,7 @@ export const nav: { group: string; items: Item[] }[] = [
     ] },
     { group: 'Website', items: [
         { label: 'Pages', href: '/hq/website', icon: PanelsTopLeft, needs: ['content.view'], words: 'website home about edit publish cms' },
+        { label: 'Assistant', href: '/hq/assistant', icon: MessagesSquare, needs: ['content.edit'], words: 'bot chat answers visitors questions claude' },
         { label: 'Library', href: '/hq/library', icon: BookOpen, needs: ['content.view'], words: 'articles research insights case study guide' },
         { label: 'Share library', href: '/hq/share', icon: Share2, needs: ['content.view'], words: 'social cards linkedin whatsapp facebook instagram template post' },
         { label: 'Free checks', href: '/hq/checks', icon: Gauge, needs: ['catalogue.view'], words: 'score scoring questions quiz diagnostic prvcs' },

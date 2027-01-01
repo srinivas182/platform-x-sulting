@@ -29,6 +29,7 @@ class HandleInertiaRequests extends Middleware
             'todo' => fn (): int => $user && $request->is('hq', 'hq/*') ? app(Needs::class)->count($user) : 0,
             'canBook' => fn (): bool => ! $request->is('hq', 'hq/*') && Host::query()->open()->exists(),
             'pages' => fn (): array => $request->is('hq', 'hq/*') ? [] : Page::query()->whereHas('versions', fn ($q) => $q->where('live_from', '<=', now()))->pluck('slug')->all(),
+            'assistant' => fn (): bool => ! $request->is('hq', 'hq/*', 'portal', 'portal/*') && $settings->get('assistant.site') === 'on',
             'brand' => $settings->brand(),
             'me' => $user ? ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'can' => $user->permissionNames(), 'twoStep' => $user->two_factor_confirmed_at !== null, 'home' => $user->home()] : null,
             'flash' => ['success' => fn () => $request->session()->get('success'), 'error' => fn () => $request->session()->get('error'), 'at' => now()->getTimestampMs()],
