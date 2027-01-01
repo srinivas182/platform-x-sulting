@@ -4,14 +4,22 @@ namespace App\Providers;
 
 use App\Models\User;
 use App\Modules\Agents\Models\Agent;
+use App\Modules\Api\Tell;
 use App\Modules\Audit\Audit;
 use App\Modules\Billing\Events\MoneyCleared;
 use App\Modules\Billing\Events\MoneyReturned;
 use App\Modules\Billing\Events\ProposalAccepted;
+use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\Proposal;
 use App\Modules\Booking\Models\Booking;
+use App\Modules\Booking\Models\Host;
+use App\Modules\Catalogue\Models\Partner;
+use App\Modules\Catalogue\Models\Sector;
+use App\Modules\Catalogue\Models\Service;
+use App\Modules\Checks\Models\Check;
 use App\Modules\Checks\Models\CheckResult;
+use App\Modules\Checks\Models\CheckVersion;
 use App\Modules\Commissions\WorkPayment;
 use App\Modules\Crm\Intake;
 use App\Modules\Crm\LeadScore;
@@ -26,9 +34,14 @@ use App\Modules\Identity\PersonJoined;
 use App\Modules\Integrations\Connection;
 use App\Modules\Messaging\MailStory;
 use App\Modules\Privacy\Models\PermissionEvent;
+use App\Modules\Settings\Models\SettingValue;
 use App\Modules\Settings\Settings;
 use App\Modules\Sharing\Models\Link;
 use App\Modules\Sharing\Referrals;
+use App\Modules\Website\Http\QuickPage;
+use App\Modules\Website\Models\Article;
+use App\Modules\Website\Models\Page;
+use App\Modules\Website\Models\PageVersion;
 use App\Modules\Workflows\Fire;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -126,6 +139,25 @@ class AppServiceProvider extends ServiceProvider
                 }
             }
         });
+
+        // Anything a visitor can see on a page. A change shows at once.
+        foreach ([Page::class, PageVersion::class, Article::class, Service::class, Sector::class, Partner::class, Check::class, CheckVersion::class, SettingValue::class, Host::class] as $seen) {
+            Event::listen(["eloquent.saved: {$seen}", "eloquent.deleted: {$seen}"], fn () => DB::afterCommit(QuickPage::forget(...)));
+        }
+        // Other systems that HQ connected hear about these. The messages hold references and nothing personal.
+        Lead::created(fn (Lead $l) => Tell::about('lead.created', ['lead' => $l->reference]));
+        Lead::updated(function (Lead $l): void {
+            if ($l->wasChanged('stage')) {
+                Tell::about('lead.moved', ['lead' => $l->reference, 'stage' => $l->stage]);
+            }
+        });
+        Invoice::updated(function (Invoice $i): void {
+            if ($i->wasChanged('state') && $i->state === 'issued' && $i->getPrevious()['state'] === 'draft') {
+                Tell::about('invoice.sent', ['invoice' => $i->number]);
+            }
+        });
+        Event::listen(ProposalAccepted::class, fn (ProposalAccepted $e) => Tell::about('proposal.signed', ['proposal' => ($p = Proposal::query()->with('lead')->find($e->proposal))?->reference, 'lead' => $p?->lead->reference]));
+        Event::listen(MoneyCleared::class, fn (MoneyCleared $e) => Tell::about('payment.received', ['payment' => ($p = Payment::query()->with('invoice')->find($e->payment))?->reference, 'invoice' => $p?->invoice->number]));
 
         Event::listen(MessageSent::class, MailStory::class);
         Event::listen(MoneyCleared::class, fn (MoneyCleared $e) => Fire::at('paid', Payment::query()->with('invoice')->find($e->payment)?->invoice->lead_id, "paid:{$e->payment}"));

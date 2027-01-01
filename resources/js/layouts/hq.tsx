@@ -1,7 +1,7 @@
 import { cx, Logo, Notice } from '@/components/ui';
 import { useShared } from '@/lib/shared';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ShieldCheck, HeartPulse, LifeBuoy, ChartColumn, MessagesSquare, Sparkles, Megaphone, Workflow, HandCoins, UserRoundCheck, HeartHandshake, Share2, Banknote, BriefcaseBusiness, BookOpen, CalendarDays, CircleUser, FileSignature, Building2, Gauge, History, Kanban, Layers, LogOut, Menu, PanelsTopLeft, Plug, Search, Settings, Sun, Users, X } from 'lucide-react';
+import { Cable, ShieldCheck, HeartPulse, LifeBuoy, ChartColumn, MessagesSquare, Sparkles, Megaphone, Workflow, HandCoins, UserRoundCheck, HeartHandshake, Share2, Banknote, BriefcaseBusiness, BookOpen, CalendarDays, CircleUser, FileSignature, Building2, Gauge, History, Kanban, Layers, LogOut, Menu, PanelsTopLeft, Plug, Search, Settings, Sun, Users, X } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
 type Item = { label: string; href: string; icon: typeof Sun; needs: string[]; words: string };
@@ -38,6 +38,7 @@ export const nav: { group: string; items: Item[] }[] = [
     { group: 'Control', items: [
         { label: 'People', href: '/hq/people', icon: Users, needs: ['people.manage'], words: 'invite staff roles access suspend team' },
         { label: 'Settings', href: '/hq/settings', icon: Settings, needs: ['settings.view'], words: 'commission rate payout brand slogan name terms' },
+        { label: 'Outside systems', href: '/hq/outside', icon: Cable, needs: ['integrations.manage'], words: 'api key webhook developer connect accounting zapier' },
         { label: 'Integrations', href: '/hq/integrations', icon: Plug, needs: ['integrations.manage'], words: 'connect email whatsapp paystack claude keys' },
         { label: 'Privacy requests', href: '/hq/privacy', icon: ShieldCheck, needs: ['privacy.manage'], words: 'popia personal information delete export copy consent permission' },
         { label: 'Health', href: '/hq/health', icon: HeartPulse, needs: ['health.view'], words: 'system status errors failed jobs backup virus speed download all data' },

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Integrations;
 
+use App\Support\PublicAddress;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
@@ -102,7 +103,7 @@ enum Provider: string
      */
     private function testEmail(array $c): array
     {
-        if (! self::publicHost($c['host'])) {
+        if (PublicAddress::of($c['host']) === null) {
             return ['ok' => false, 'message' => 'That mail server address is not a public address. Check it with your email provider.'];
         }
         try {
@@ -115,18 +116,5 @@ enum Provider: string
         } catch (TransportExceptionInterface) {
             return ['ok' => false, 'message' => 'The mail server did not accept these details. Check the server, port, username and password.'];
         }
-    }
-
-    /** Stops the test from being used to probe private networks. */
-    private static function publicHost(string $host): bool
-    {
-        $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : (gethostbynamel($host) ?: []);
-        foreach ($ips as $ip) {
-            if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
-                return false;
-            }
-        }
-
-        return $ips !== [];
     }
 }

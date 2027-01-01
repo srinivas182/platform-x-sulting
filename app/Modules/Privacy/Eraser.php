@@ -3,6 +3,7 @@
 namespace App\Modules\Privacy;
 
 use App\Modules\Agents\Models\Agent;
+use App\Modules\Api\Tell;
 use App\Modules\Audit\Audit;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\Payment;
@@ -107,6 +108,10 @@ final class Eraser
             Person::query()->whereIn('id', $f->people)->get()->each(function (Person $p): void {
                 $p->update(['name' => self::GONE, 'email' => null, 'other_emails' => [], 'phone' => null, 'job' => null, 'company_id' => null, 'may_market' => false, 'permission_note' => null, 'may_whatsapp' => false, 'whatsapp_note' => null]);
             });
+            foreach ($f->people as $id) {
+                // Systems that copied this person from us must delete their copy too.
+                Tell::about('person.deleted', ['person_id' => (string) $id]);
+            }
             Audit::record('Privacy', 'deleted', "Deleted a person’s information. {$reason}");
         });
         // Files go last. If the database had refused, they would still be there.

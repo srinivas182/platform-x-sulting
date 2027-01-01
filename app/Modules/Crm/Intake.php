@@ -25,7 +25,7 @@ final class Intake
             $person->fill(array_filter(['phone' => $person->phone ?? $e->phone, 'company_id' => $person->company_id ?? $company?->id]))->save();
         }
         if ($e->may_market && ! $person->may_market && $person->email === mb_strtolower($e->email)) {
-            $person->update(['may_market' => true, 'permission_note' => "Ticked the box on the website on {$e->created_at->timezone('Africa/Johannesburg')->format('j F Y')}: “{$e->consent_text}”"]);
+            $person->update(['may_market' => true, 'permission_note' => (isset($e->source['via']) ? "Agreed through {$e->source['via']}" : 'Ticked the box on the website')." on {$e->created_at->timezone('Africa/Johannesburg')->format('j F Y')}: “{$e->consent_text}”"]);
         }
         // WhatsApp is its own yes, and only for the number they gave with it.
         if ($e->may_whatsapp && ! $person->may_whatsapp && $e->phone && $person->phone_key === Keys::phone($e->phone)) {

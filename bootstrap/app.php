@@ -3,6 +3,7 @@
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
 use App\Models\User;
+use App\Modules\Api\Http\ApiProblem;
 use App\Modules\Health\Timer;
 use App\Modules\Health\Trouble;
 use App\Modules\Identity\Http\Allow;
@@ -21,11 +22,13 @@ use Symfony\Component\HttpFoundation\Response;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(prepend: [Timer::class], append: [SecurityHeaders::class, HandleInertiaRequests::class]);
+        $middleware->api(prepend: [Timer::class]);
         $middleware->alias(['staff' => EnsureStaff::class, 'guest.portal' => EnsureGuest::class, 'role' => HasRole::class, 'allow' => Allow::class]);
         // Paystack and WhatsApp sign their notices. Mail programs press the stop button by themselves, with a private code.
         $middleware->preventRequestForgery(except: ['webhooks/paystack', 'webhooks/whatsapp', 'stop/*']);
@@ -41,6 +44,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->respond(function (Response $response, Throwable $e, Request $request) {
             $status = $response->getStatusCode();
             Refused::note($request, $status);
+            if ($request->is('api/*')) {
+                return ApiProblem::say($e, $status, $response);
+            }
             if ($status === 419) {
                 return back()->with('error', 'The page was open for a long time. Please try that again.');
             }

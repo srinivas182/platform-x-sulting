@@ -69,6 +69,5 @@ These are our own scores. Nobody at the company has used it yet.
 
 ## Still open
 
-- The documented API for outside systems, promised in section 7 of the requirements, is not built. Nothing needs it on launch day.
-- Finance cannot open client records, while the role table says it may look. Xsulting decides.
+- The API for outside systems and the client view for finance came in Sprint 13.
 - Everything in the launch checklist.

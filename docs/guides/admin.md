@@ -27,6 +27,13 @@ Open **People**, choose the person and remove their access. They are signed out 
 3. Read the file before you share it.
 4. Before you delete, read what stays and why.
 
+## Connect another system
+
+1. Open **Outside systems** and make a key. Choose only what that system needs.
+2. Copy the key at once. You see it one time.
+3. Send the guide for developers to the people who run the system.
+4. End the key when you stop using the system.
+
 ## Good to know
 
 - You cannot approve a payout that you prepared.
