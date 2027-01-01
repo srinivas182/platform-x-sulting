@@ -136,7 +136,7 @@ test('each role sees its own reports and numbers', function () {
 });
 
 test('income goes to the service, sector and source it came from', function () {
-    $s = Sector::query()->first();
+    $s = Sector::query()->orderBy('position')->first();
     $l = buyer('Alpha', ['stage' => 'won', 'source' => ['channel' => 'newsletter', 'campaign' => 'abc']]);
     $l->company?->update(['sector_id' => $s?->id]);
     takes($l, 30000, '2027-06-01');
@@ -162,7 +162,7 @@ test('visits are counted without knowing who came', function () {
 test('a sector stays closed until enough companies took part', function () {
     $check = Check::query()->firstOrFail();
     $v = $check->versions()->create(['number' => 1, 'definition' => $check->definition, 'approved_by' => staff()->id, 'approver_name' => 'A', 'approver_role' => 'x', 'created_at' => now()]);
-    $s = Sector::query()->firstOrFail();
+    $s = Sector::query()->orderBy('position')->firstOrFail();
     $add = function (int $n, int $score) use ($v, $s): void {
         $c = Company::query()->firstOrCreate(['name' => "Company {$n}"], ['sector_id' => $s->id]);
         $e = Enquiry::create(['reference' => 'E-'.fake()->unique()->numerify('######'), 'name' => "P {$n}", 'email' => "p{$n}@c{$n}.example", 'company' => "Company {$n}", 'message' => 'Hello there', 'source' => [], 'may_market' => false, 'consent_text' => '']);

@@ -17,4 +17,4 @@ RUN composer install --no-dev --no-scripts --no-interaction --prefer-dist
 COPY --chown=www-data:www-data . .
 COPY --chown=www-data:www-data --from=screens /app/public/build public/build
 COPY --chown=www-data:www-data --from=screens /app/bootstrap/ssr bootstrap/ssr
-RUN composer dump-autoload --optimize --no-dev
+RUN mkdir -p storage/framework/views storage/framework/cache/data storage/framework/sessions storage/logs storage/app/private storage/app/public bootstrap/cache && composer dump-autoload --optimize --no-dev
