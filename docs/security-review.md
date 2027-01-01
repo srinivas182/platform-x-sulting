@@ -13,6 +13,14 @@ We reviewed our own code on a local copy. **This is not the independent test tha
 | Links in emails could follow the address in the request | A made-up address could catch a password reset | On a live copy, links always use our own address |
 | Ten wrong passwords in an hour raised no alert | A slow attack stayed unseen | History and Health show it |
 
+## Added in sprint 13: other systems
+
+- Each system has its own key with chosen rights and an end date. We keep only a scrambled form of it.
+- No key can change money, approvals, commission or settings. The only thing a key can add is a lead.
+- Messages to other systems hold references and nothing personal. They are signed, go over https only and never to a private network. The address is checked again before each message.
+- Other websites cannot use a key from a browser page.
+- Finance can look at clients and cannot change them. A test tries each change.
+
 ## Checked and in order
 
 - Every HQ page needs a named permission, and a test fails if a new page has none.
@@ -30,6 +38,5 @@ We reviewed our own code on a local copy. **This is not the independent test tha
 ## Still open
 
 - An independent test on the real server.
-- Real ClamAV. Here it was tested with a stand-in that speaks the same language.
 - The disk, the network and the front server, which depend on the hosting.
 - Two-step sign-in is offered to clients and sharers, and required only before bank details. Xsulting decides if it should be required for all.

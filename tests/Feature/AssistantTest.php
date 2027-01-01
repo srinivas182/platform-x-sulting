@@ -182,7 +182,7 @@ test('the assistant never knows more than the person who asks', function (string
     prospect('Nomsa Khumalo', 'Khumalo Civils', ['score' => 90]);
     $a = desk(staff($role), $q);
     expect($a['rows'] ?? [])->toBe([])->and(json_encode($a))->not->toContain('Khumalo');
-})->with([['consultant', 'Show me the hot leads'], ['consultant', 'Find Khumalo'], ['finance', 'Which leads need a call today?'], ['marketing', 'Which invoices are late?'], ['consultant', 'Which client work is open?']]);
+})->with([['consultant', 'Show me the hot leads'], ['consultant', 'Find Khumalo'], ['marketing', 'Which invoices are late?'], ['consultant', 'Which client work is open?']]);
 
 test('with Claude, a forbidden look-up is not even offered, and still refused', function () {
     prospect('Nomsa Khumalo', 'Khumalo Civils', ['score' => 90]);

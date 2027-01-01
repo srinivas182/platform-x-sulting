@@ -2,6 +2,8 @@
 
 namespace App\Modules\Health;
 
+use App\Modules\Api\Models\ApiKey;
+use App\Modules\Api\Models\Hook;
 use App\Modules\Booking\Models\Host;
 use App\Modules\Files\Scanner;
 use App\Modules\Integrations\Connection;
@@ -47,6 +49,16 @@ final class Health
         }
         if (Host::query()->where('active', true)->get()->contains(fn (Host $h): bool => $h->stale())) {
             $add('calendar', 'Linked calendar', 'warn', 'One person’s calendar stopped working, so nobody can book them.', 'Copy the private calendar link again.', '/hq/meetings');
+        }
+
+        $paused = Hook::query()->where('paused_why', 'like', 'A message failed%')->pluck('name')->all();
+        $stuck = Hook::query()->whereNull('paused_at')->whereHas('deliveries', fn ($q) => $q->where('status', 'waiting')->where('tries', '>', 2))->pluck('name')->all();
+        if ($paused || $stuck) {
+            $add('outside', 'Messages to other systems', $paused ? 'bad' : 'warn', implode(', ', [...$paused, ...$stuck]).($paused ? ' does not accept our messages, so we stopped sending them.' : ' does not answer. We keep trying.'), 'Ask the people who run that system. Then start it again.', '/hq/outside');
+        }
+        $ending = ApiKey::query()->whereNull('ended_at')->whereBetween('expires_on', [now('Africa/Johannesburg')->toDateString(), now('Africa/Johannesburg')->addDays(14)->toDateString()])->pluck('name')->all();
+        if ($ending) {
+            $add('keys', 'Keys that end soon', 'warn', implode(', ', $ending).' cannot reach us after its key ends.', 'Make a new key and give it to them before that day.', '/hq/outside');
         }
 
         $scan = $this->scanner->on() ? $this->scanner->answers() : null;

@@ -40,7 +40,6 @@ jobs:
         run: |
           cp .env.example .env
           sed -i "s|^IMAGE=.*|IMAGE=platform:check|; s|^SITE=.*|SITE=http://localhost|; s|^APP_URL=.*|APP_URL=http://localhost|; s|^DB_PASSWORD=.*|DB_PASSWORD=only-for-this-check|; s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" .env
-          docker compose stop offsite clamav || true
           docker compose up -d --wait db redis
           docker compose exec -T --user root db sh -c 'mkdir -p /backup/full /backup/changes && chown postgres /backup /backup/full /backup/changes'
           docker compose run --rm -T web php artisan migrate --force
@@ -51,6 +50,16 @@ jobs:
           curl -fsS http://localhost/up >/dev/null
           curl -fsS http://localhost/contact | grep -q '<h1'
           curl -fsSI -H 'Accept-Encoding: br, gzip' http://localhost/contact | grep -i '^content-encoding'
+      - name: The real virus scanner finds the test virus
+        working-directory: deploy
+        run: |
+          docker compose up -d --wait --wait-timeout 420 clamav
+          docker compose exec -T web php artisan files:test-scanner
+      - name: Call the API from outside
+        working-directory: deploy
+        run: |
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost/api/v1)" = 401
+          curl -fsS http://localhost/api/v1/openapi.json | grep -q '"openapi"'
       - name: Make a backup
         working-directory: deploy
         run: ./backup.sh && docker compose exec -T db ls -R /backup/full
@@ -58,7 +67,6 @@ jobs:
         working-directory: deploy
         run: |
           printf 'FROM platform:check\nRUN rm bootstrap/ssr/ssr.js\n' | docker build -q -t platform:broken -
-          docker compose stop offsite clamav >/dev/null 2>&1 || true
           if ./release.sh platform:broken; then echo 'The broken version was accepted'; exit 1; fi
           grep -qx 'IMAGE=platform:check' .env
           curl -fsS http://localhost/contact | grep -q '<h1'

@@ -11,6 +11,10 @@ You look after invoices, payments and commission.
 
 Money you pay back without a credit note counts as owed again.
 
+## Clients
+
+Open **Clients** to see the company, its people and what was agreed. You can look, but sales makes the changes. Tell them when something is wrong.
+
 ## Commission
 
 1. Commission starts only after the client paid.

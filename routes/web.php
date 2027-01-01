@@ -3,6 +3,7 @@
 use App\Models\User;
 use App\Modules\Agents\Http\AgentController;
 use App\Modules\Agents\Http\AgentPortalController;
+use App\Modules\Api\Http\OutsideController;
 use App\Modules\Assistant\Http\ChatController;
 use App\Modules\Assistant\Http\ReviewController;
 use App\Modules\Audit\HistoryController;
@@ -43,6 +44,7 @@ use App\Modules\Sharing\Http\SharePortalController;
 use App\Modules\Website\Http\CountView;
 use App\Modules\Website\Http\LibraryController;
 use App\Modules\Website\Http\PageController;
+use App\Modules\Website\Http\QuickPage;
 use App\Modules\Website\Http\SiteController;
 use App\Modules\Workflows\Http\WorkflowController;
 use Illuminate\Http\Request;
@@ -50,18 +52,20 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::middleware([CountView::class, RememberSource::class])->group(function (): void {
-    Route::get('/', [SiteController::class, 'page'])->name('home');
-    Route::get('services', [SiteController::class, 'services']);
-    Route::get('services/{slug}', [SiteController::class, 'service']);
-    Route::get('sectors', [SiteController::class, 'sectors']);
-    Route::get('sectors/{slug}', [SiteController::class, 'sector']);
-    Route::get('insights', [SiteController::class, 'insights']);
-    Route::get('insights/{slug}', [SiteController::class, 'article']);
+    Route::middleware(QuickPage::class)->group(function (): void {
+        Route::get('/', [SiteController::class, 'page'])->name('home');
+        Route::get('services', [SiteController::class, 'services']);
+        Route::get('services/{slug}', [SiteController::class, 'service']);
+        Route::get('sectors', [SiteController::class, 'sectors']);
+        Route::get('sectors/{slug}', [SiteController::class, 'sector']);
+        Route::get('insights', [SiteController::class, 'insights']);
+        Route::get('insights/{slug}', [SiteController::class, 'article']);
+        Route::get('contact', [SiteController::class, 'contact']);
+    });
     Route::get('checks', [CheckController::class, 'index'])->name('checks');
     Route::get('checks/{slug}', [CheckController::class, 'show']);
     Route::get('book', [BookingController::class, 'show'])->name('book');
     Route::get('results/{token}', [CheckController::class, 'result'])->name('result');
-    Route::get('contact', [SiteController::class, 'contact']);
 });
 Route::get('s/{code}/{card}/{size}.png', [ShareController::class, 'picture'])->whereNumber('card')->whereIn('size', array_keys(CardImage::SIZES))->middleware('throttle:120,1')->name('share.picture');
 Route::get('s/{code}/{card?}', [ShareController::class, 'open'])->whereNumber('card')->name('share.open');
@@ -443,6 +447,15 @@ Route::middleware(['auth', 'staff'])->prefix('hq')->name('hq.')->group(function 
     Route::put('settings/{key}', [SettingsController::class, 'update'])->middleware('allow:settings.edit')->name('settings.update');
 
     Route::middleware(['allow:integrations.manage'])->group(function (): void {
+        Route::get('outside', [OutsideController::class, 'index'])->name('outside');
+        Route::get('outside/guide', [OutsideController::class, 'guide'])->name('outside.guide');
+        Route::post('outside/keys', [OutsideController::class, 'addKey'])->middleware('throttle:10,1')->name('outside.keys.add');
+        Route::delete('outside/keys/{key}', [OutsideController::class, 'endKey'])->name('outside.keys.end');
+        Route::post('outside/hooks', [OutsideController::class, 'addHook'])->middleware('throttle:10,1')->name('outside.hooks.add');
+        Route::post('outside/hooks/{hook}/test', [OutsideController::class, 'tryHook'])->middleware('throttle:10,1')->name('outside.hooks.test');
+        Route::put('outside/hooks/{hook}', [OutsideController::class, 'pauseHook'])->name('outside.hooks.pause');
+        Route::delete('outside/hooks/{hook}', [OutsideController::class, 'deleteHook'])->name('outside.hooks.delete');
+        Route::post('outside/deliveries/{delivery}', [OutsideController::class, 'again'])->middleware('throttle:20,1')->name('outside.again');
         Route::get('integrations', [IntegrationController::class, 'index'])->name('integrations');
         Route::put('integrations/{provider}', [IntegrationController::class, 'save'])->middleware('throttle:10,1')->name('integrations.save');
         Route::post('integrations/{provider}/test', [IntegrationController::class, 'test'])->middleware('throttle:10,1')->name('integrations.test');
@@ -456,4 +469,4 @@ Route::middleware(['auth', 'staff'])->prefix('hq')->name('hq.')->group(function 
 });
 
 // Pages made in HQ. Last, so they can never take the address of something above.
-Route::get('{slug}', [SiteController::class, 'page'])->where('slug', '(?!home$)[a-z0-9-]+')->middleware([CountView::class, RememberSource::class])->name('site.page');
+Route::get('{slug}', [SiteController::class, 'page'])->where('slug', '(?!home$)[a-z0-9-]+')->middleware([CountView::class, RememberSource::class, QuickPage::class])->name('site.page');

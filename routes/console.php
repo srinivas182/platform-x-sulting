@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Api\Deliver;
+use App\Modules\Api\Models\Delivery;
 use App\Modules\Assistant\Models\Chat;
 use App\Modules\Billing\ConfirmPayment;
 use App\Modules\Billing\Invoicing;
@@ -24,6 +26,7 @@ use App\Modules\Crm\LeadAlertMail;
 use App\Modules\Crm\Needs;
 use App\Modules\Crm\WorkingTime;
 use App\Modules\Engagements\Models\Template;
+use App\Modules\Files\Scanner;
 use App\Modules\Health\Beat;
 use App\Modules\Health\Export;
 use App\Modules\Health\Health;
@@ -259,6 +262,8 @@ Artisan::command('privacy:clean', function (Settings $settings, Eraser $eraser):
     }
     PrivacyRequest::query()->where('status', '!=', 'open')->where('done_at', '<', now()->subYear())->whereNotNull('email')->update(['name' => Eraser::GONE, 'email' => null, 'details' => null]);
     PrivacyRequest::query()->where('status', 'open')->whereNull('confirmed_at')->whereNull('checked_how')->where('created_at', '<', now()->subDays(PrivacyRequest::DAYS))->delete();
+    DB::table('api_repeats')->where('created_at', '<', now()->subDays(2))->delete();
+    DB::table('api_deliveries')->where('created_at', '<', now()->subDays(30))->delete();
     DB::table('troubles')->where('day', '<', now()->subDays(90)->toDateString())->delete();
     $disk = Storage::disk('local');
     foreach ($disk->files('exports') as $f) {
@@ -277,3 +282,32 @@ Artisan::command('data:export', function (): int {
 
     return 0;
 })->purpose('Make one zip with all company data');
+
+/** Messages to other systems that did not arrive, and are due for another try. */
+Artisan::command('api:retry', function (): int {
+    Delivery::query()->where('status', 'waiting')->whereHas('hook', fn ($q) => $q->whereNull('paused_at'))
+        ->where(fn ($q) => $q->where('next_at', '<=', now())->orWhere(fn ($w) => $w->whereNull('next_at')->where('updated_at', '<', now()->subMinutes(10))))
+        ->orderBy('id')->limit(500)->pluck('id')->each(fn (int $id) => Deliver::dispatch($id));
+
+    return 0;
+})->purpose('Try failed messages to other systems again');
+Schedule::command('api:retry')->everyMinute()->withoutOverlapping();
+
+/** Sends the harmless test file that every virus scanner knows, and a clean one. */
+Artisan::command('files:test-scanner', function (Scanner $scanner): int {
+    $try = function (string $text) use ($scanner): bool {
+        $path = (string) tempnam(sys_get_temp_dir(), 'scan');
+        file_put_contents($path, $text);
+        try {
+            return $scanner->safe($path);
+        } finally {
+            unlink($path);
+        }
+    };
+    // In two parts, so no scanner stops at this file.
+    $bad = 'X5O!P%@AP[4\PZX54(P^)7CC)7}$'.'EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*';
+    $ok = $try('A normal plan') && ! $try($bad);
+    $ok ? $this->info('The scanner works. It let a clean file through and stopped the test virus.') : $this->error('The scanner does not work as it should.');
+
+    return $ok ? 0 : 1;
+})->purpose('Check that the virus scanner really finds viruses');

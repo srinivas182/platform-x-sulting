@@ -5,9 +5,12 @@ use App\Modules\Catalogue\Models\Partner;
 use App\Modules\Catalogue\Models\Service;
 use App\Modules\Enquiries\EnquiryMail;
 use App\Modules\Enquiries\Models\Enquiry;
+use App\Modules\Settings\Settings;
 use App\Modules\Website\Models\Article;
 use App\Modules\Website\Models\Page;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -203,7 +206,7 @@ test('the website screens open for the right people only', function (string $url
     $this->actingAs(staff($role))->get($url)->assertStatus($status);
 })->with([
     ['/hq/website', 'marketing', 200], ['/hq/library', 'marketing', 200], ['/hq/services', 'finance', 200], ['/hq/leads', 'sales', 200],
-    ['/hq/website', 'finance', 403], ['/hq/leads', 'finance', 403],
+    ['/hq/website', 'finance', 403], ['/hq/leads', 'finance', 200], ['/hq/clients', 'finance', 200], ['/hq/duplicates', 'finance', 403], ['/hq/leads', 'consultant', 403],
 ]);
 
 test('the editor, preview and every public screen open', function () {
@@ -212,4 +215,45 @@ test('the editor, preview and every public screen open', function () {
     foreach (['/hq/website/'.page('home')->id, '/hq/website/'.page('home')->id.'/preview', "/hq/library/{$a->id}", '/sectors', '/sectors/construction', '/contact', '/insights/a'] as $url) {
         $this->get($url)->assertOk();
     }
+});
+
+test('a kept page is quick, and never shows one visitor something of another', function () {
+    $this->artisan('site:install');
+    $ask = fn () => $this->get('/contact')->assertOk();
+    $a = $ask();
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $b = $ask();
+    expect(collect(DB::getQueryLog())->filter(fn ($q) => str_contains($q['query'], 'services'))->count())->toBe(0);
+    // The one-time code for scripts is new, and fits its own page.
+    foreach ([$a, $b] as $r) {
+        preg_match("/'nonce-([^']+)'/", (string) $r->headers->get('Content-Security-Policy'), $m);
+        expect($r->getContent())->toContain("nonce=\"{$m[1]}\"");
+        $codes[] = $m[1];
+    }
+    expect($codes[0])->not->toBe($codes[1]);
+    // A signed-in person gets their own page, and does not leave it behind for others.
+    $u = staff('sales');
+    $this->actingAs($u)->get('/contact')->assertSee($u->email);
+    auth()->logout();
+    $ask()->assertDontSee($u->email);
+    // The thank-you after a form is for that visitor only.
+    $this->from('/contact')->post('/enquiry', ['name' => 'N', 'email' => 'n@example.org', 'message' => 'Hello there']);
+    $ask()->assertSee('Thank you. We have your message');
+    $this->flushSession();
+    $ask()->assertDontSee('Thank you. We have your message');
+});
+
+test('a change in HQ shows on a kept page at once', function () {
+    $this->artisan('site:install');
+    $this->get('/contact')->assertOk();
+    app(Settings::class)->change('brand.email', 'new@example.org', now()->subMinute(), null, staff());
+    $this->get('/contact')->assertSee('new@example.org');
+    $s = Service::query()->firstOrFail();
+    $s->update(['live_at' => now()]);
+    $this->get("/services/{$s->slug}")->assertOk();
+    $s->update(['live_at' => null]);
+    // On a server every visit starts fresh. Here the visits share one program, so start it fresh by hand.
+    collect(Route::getRoutes()->getRoutes())->each->flushController();
+    $this->get("/services/{$s->slug}")->assertNotFound();
 });

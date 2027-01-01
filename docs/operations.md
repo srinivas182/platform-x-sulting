@@ -19,7 +19,8 @@ This size is our estimate. On a 2-processor test machine, the website served abo
 5. Set up the second place for backups: `docker compose run --rm --entrypoint rclone offsite config --config /config/rclone.conf`. Add your storage, then a `crypt` remote called `safe` on top of it, so the copies are encrypted.
 6. Add the nightly backup to cron. The line is at the top of `deploy/backup.sh`.
 7. If a service such as Cloudflare stands in front of the server, close the server to everyone else, tell Caddy to trust that service, and check in the history that real visitor addresses arrive. Without this, all visitors share one limit.
-8. Do a restore test.
+8. Check the virus scanner: `docker compose exec web php artisan files:test-scanner`.
+9. Do a restore test.
 
 Run a second copy the same way, with its own domain and database, for testing. Put `APP_ENV=staging` in its `.env`. Then search engines stay out of it.
 
