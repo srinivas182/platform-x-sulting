@@ -7,6 +7,7 @@ use App\Modules\Agents\Models\Agent;
 use App\Modules\Billing\Events\MoneyCleared;
 use App\Modules\Billing\Events\MoneyReturned;
 use App\Modules\Billing\Events\ProposalAccepted;
+use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\Proposal;
 use App\Modules\Booking\Models\Booking;
 use App\Modules\Checks\Models\CheckResult;
@@ -17,15 +18,19 @@ use App\Modules\Crm\Models\Lead;
 use App\Modules\Crm\Models\Person;
 use App\Modules\Engagements\Delivery;
 use App\Modules\Engagements\Guests;
+use App\Modules\Engagements\Models\Engagement;
 use App\Modules\Enquiries\Models\Enquiry;
 use App\Modules\Identity\PersonJoined;
 use App\Modules\Integrations\Connection;
+use App\Modules\Messaging\MailStory;
 use App\Modules\Settings\Settings;
 use App\Modules\Sharing\Models\Link;
 use App\Modules\Sharing\Referrals;
+use App\Modules\Workflows\Fire;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
@@ -53,22 +58,51 @@ class AppServiceProvider extends ServiceProvider
 
         // The website, checks and bookings all feed one client record.
         Enquiry::created(function (Enquiry $e): void {
-            app(Intake::class)->take($e);
+            $l = app(Intake::class)->take($e);
+            if ($l->wasRecentlyCreated) {
+                Fire::at('lead', $l->id, "lead:{$l->id}");
+            }
             app(Referrals::class)->contacted($e);
+        });
+        // Leads that staff or agents add by hand. Website leads start above, once their score is known.
+        Lead::created(function (Lead $l): void {
+            if (isset($l->source['how'])) {
+                Fire::at('lead', $l->id, "lead:{$l->id}");
+            }
+        });
+        Lead::updated(function (Lead $l): void {
+            if ($l->wasChanged('stage')) {
+                Fire::at('stage', $l->id, "stage:{$l->id}:{$l->stage}:".$l->stage_at->getTimestamp(), $l->stage);
+            }
+        });
+        Engagement::updated(function (Engagement $e): void {
+            if ($e->wasChanged('closed_at') && $e->closed_at !== null) {
+                Fire::at('closed', $e->lead_id, "closed:{$e->id}:".$e->closed_at->getTimestamp());
+            }
         });
         Person::created(fn (Person $p) => Link::forPerson($p));
         CheckResult::created(fn (CheckResult $r) => app(Referrals::class)->checked($r));
         CheckResult::saved(function (CheckResult $r): void {
             if ($r->enquiry_id !== null && $r->wasChanged(['enquiry_id', 'opens'])) {
+                if ($r->wasChanged('enquiry_id')) {
+                    Fire::at('check', Enquiry::query()->whereKey($r->enquiry_id)->value('lead_id'), "check:{$r->id}");
+                }
                 Lead::query()->whereHas('enquiries', fn ($q) => $q->whereKey($r->enquiry_id))->get()->each(LeadScore::refresh(...));
             }
         });
         Booking::saved(function (Booking $b): void {
             if ($b->wasRecentlyCreated || $b->wasChanged('status')) {
                 app(Intake::class)->booked($b);
+                $on = ['booked' => 'booked', 'missed' => 'missed', 'attended' => 'held'][$b->status] ?? null;
+                if ($on) {
+                    Fire::at($on, Enquiry::query()->whereKey($b->enquiry_id)->value('lead_id'), "{$on}:{$b->id}");
+                }
             }
         });
 
+        Event::listen(MessageSent::class, MailStory::class);
+        Event::listen(MoneyCleared::class, fn (MoneyCleared $e) => Fire::at('paid', Payment::query()->with('invoice')->find($e->payment)?->invoice->lead_id, "paid:{$e->payment}"));
+        Event::listen(ProposalAccepted::class, fn (ProposalAccepted $e) => Fire::at('signed', Proposal::query()->whereKey($e->proposal)->value('lead_id'), "signed:{$e->proposal}"));
         Event::listen(MoneyCleared::class, fn (MoneyCleared $e) => WorkPayment::dispatch($e->payment));
         Event::listen(MoneyReturned::class, fn (MoneyReturned $e) => WorkPayment::dispatch($e->payment));
         Event::listen(ProposalAccepted::class, fn (ProposalAccepted $e) => app(Delivery::class)->open(Proposal::query()->findOrFail($e->proposal)));

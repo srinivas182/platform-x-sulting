@@ -30,6 +30,12 @@ enum Permission: string
     case CommissionsApprove = 'commissions.approve';
     case AgentsView = 'agents.view';
     case AgentsManage = 'agents.manage';
+    case CampaignsView = 'campaigns.view';
+    case CampaignsEdit = 'campaigns.edit';
+    case CampaignsApprove = 'campaigns.approve';
+    case WorkflowsView = 'workflows.view';
+    case WorkflowsEdit = 'workflows.edit';
+    case WorkflowsApprove = 'workflows.approve';
     case LeadsTransfer = 'leads.transfer';
     case MeetingsView = 'meetings.view';
     case MeetingsManage = 'meetings.manage';
@@ -68,6 +74,12 @@ enum Permission: string
             self::CommissionsApprove => 'Approve a payout someone else prepared',
             self::AgentsView => 'See agents',
             self::AgentsManage => 'Approve, suspend and manage agents',
+            self::CampaignsView => 'See campaigns and results',
+            self::CampaignsEdit => 'Write campaigns',
+            self::CampaignsApprove => 'Approve campaigns',
+            self::WorkflowsView => 'See workflows',
+            self::WorkflowsEdit => 'Build and test workflows',
+            self::WorkflowsApprove => 'Switch workflows on and decide their open steps',
             self::LeadsTransfer => 'Import and download contacts',
             self::MeetingsView => 'Take meetings',
             self::MeetingsManage => 'Set everyone’s meeting times',

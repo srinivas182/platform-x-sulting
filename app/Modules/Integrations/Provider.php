@@ -58,6 +58,9 @@ enum Provider: string
             self::WhatsApp => [
                 $f('phone_number_id', 'Phone number ID', 'In Meta Business, under WhatsApp, API setup.'),
                 $f('token', 'Permanent access token', 'From a system user in Meta Business settings.', true),
+                [...$f('account_id', 'Business account ID', 'In Meta Business, next to the phone number ID. Needed to read your approved templates.'), 'optional' => true],
+                [...$f('app_secret', 'App secret', 'In your Meta app, under Settings, Basic. Needed for replies and delivery.', true), 'optional' => true],
+                [...$f('verify_token', 'Webhook verify token', 'Make up a long word and use the same one in Meta. The address there is /webhooks/whatsapp on your website.', true), 'optional' => true],
             ],
             self::Paystack => [$f('secret_key', 'Secret key', 'In Paystack, under Settings, API keys.', true, 'sk_test_…'), [...$f('webhook_secret', 'Webhook signing secret', 'In Paystack, under Settings, Webhooks. Leave empty if Paystack has not given you one yet.', true, 'whsec_…'), 'optional' => true]],
             self::Claude => [$f('api_key', 'API key', 'In the Claude Console, under API keys.', true)],

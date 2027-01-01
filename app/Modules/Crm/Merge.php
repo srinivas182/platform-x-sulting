@@ -32,7 +32,7 @@ final class Merge
         DB::transaction(function () use ($type, $keep, $gone): void {
             $k = $this->find($type, $keep);
             $g = $this->find($type, $gone);
-            $before = $k->only([...self::BLANKS[$type], ...($k instanceof Person ? ['other_emails'] : ['is_public_sector'])]);
+            $before = $k->only([...self::BLANKS[$type], ...($k instanceof Person ? ['other_emails', 'may_market', 'permission_note', 'may_whatsapp', 'whatsapp_note'] : ['is_public_sector'])]);
             $moved = [];
             foreach (self::LINKS[$type] as $table => $column) {
                 $moved[$table] = DB::table($table)->where($column, $gone)->pluck('id')->all();
@@ -48,6 +48,12 @@ final class Merge
             if ($k instanceof Person && $g instanceof Person) {
                 // The other address still finds this person. Permission to market belongs to one address, so it is not copied.
                 $k->other_emails = array_values(array_unique(array_filter([...$k->other_emails, $g->email, ...$g->other_emails], fn (?string $e): bool => $e !== null && $e !== $k->email)));
+            }
+            // Someone who said stop under either record has said stop.
+            foreach ($k instanceof Person && $g instanceof Person ? ['may_market' => 'permission_note', 'may_whatsapp' => 'whatsapp_note'] : [] as $may => $note) {
+                if ($k->getAttribute($may) && str_starts_with((string) $g->getAttribute($note), 'Asked us to stop')) {
+                    $k->fill([$may => false, $note => $g->getAttribute($note)]);
+                }
             }
             if ($k instanceof Company && $g instanceof Company) {
                 $k->is_public_sector = $k->is_public_sector || $g->is_public_sector;
@@ -78,6 +84,12 @@ final class Merge
                 // Only what the merge moved goes back. Newer work stays where it is.
                 $column = self::LINKS[$type][$table];
                 DB::table($table)->whereIn('id', $ids)->where($column, $m->keeper_id)->update([$column => $m->gone_id]);
+            }
+            // Undoing a merge never gives a permission back. Only the person can.
+            foreach (['may_market' => 'permission_note', 'may_whatsapp' => 'whatsapp_note'] as $may => $note) {
+                if (isset($before[$may]) && ! $k->getAttribute($may)) {
+                    unset($before[$may], $before[$note]);
+                }
             }
             $k->update($before);
             $g = $type === 'person' ? Person::query()->whereKey($m->gone_id)->firstOrFail() : Company::query()->whereKey($m->gone_id)->firstOrFail();

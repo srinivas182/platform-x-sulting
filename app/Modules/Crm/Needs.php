@@ -8,6 +8,7 @@ use App\Modules\Agents\Models\Claim;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\Proposal;
+use App\Modules\Campaigns\Models\Campaign;
 use App\Modules\Commissions\Models\Commission;
 use App\Modules\Commissions\Models\Payout;
 use App\Modules\Crm\Models\Lead;
@@ -15,6 +16,8 @@ use App\Modules\Engagements\Access;
 use App\Modules\Engagements\Models\Engagement;
 use App\Modules\Identity\Permission;
 use App\Modules\Sharing\Models\Referral;
+use App\Modules\Workflows\Models\Run;
+use App\Modules\Workflows\Models\Workflow;
 use Illuminate\Database\Eloquent\Builder;
 
 /** What a salesperson should do today, most urgent first. */
@@ -58,6 +61,20 @@ final class Needs
         }
         if ($u->allows(Permission::ReferralsReview) && ($n = Referral::query()->where('review', 'review')->count()) > 0) {
             $out[] = ['id' => 'refs', 'href' => '/hq/referrals?show=check', 'name' => $n === 1 ? 'One referral to check' : "{$n} referrals to check", 'why' => 'Something looks unusual. Allow it or refuse it.', 'tone' => 'warn'];
+        }
+        if ($u->allows(Permission::CampaignsApprove) && ($c = Campaign::query()->where('status', 'review')->first())) {
+            $out[] = ['id' => 'camp', 'href' => "/hq/campaigns/{$c->id}", 'name' => "Campaign: {$c->name}", 'why' => "{$c->asked_by} asks you to approve it.", 'tone' => 'warn'];
+        }
+        if ($u->allows(Permission::WorkflowsApprove)) {
+            if ($w = Workflow::query()->where('status', 'review')->first()) {
+                $out[] = ['id' => 'flow', 'href' => "/hq/workflows/{$w->id}", 'name' => "Workflow: {$w->name}", 'why' => "{$w->asked_by} asks you to switch it on.", 'tone' => 'warn'];
+            }
+            if (($n = Run::query()->where('status', 'asking')->count()) > 0) {
+                $out[] = ['id' => 'runs', 'href' => '/hq/workflows', 'name' => $n === 1 ? 'A workflow waits for your decision' : "{$n} workflow steps wait for your decision", 'why' => 'Say yes or no, and it goes on.', 'tone' => 'warn'];
+            }
+            if ($r = Run::query()->where('status', 'failed')->where('ended_at', '>=', now()->subDays(14))->first()) {
+                $out[] = ['id' => 'bad', 'href' => "/hq/workflows/{$r->workflow_id}?tab=runs", 'name' => 'A workflow step did not work', 'why' => 'Open it, fix the cause and try again.', 'tone' => 'bad'];
+            }
         }
         if ($u->allows(Permission::AgentsManage)) {
             $n = Claim::query()->where('status', 'open')->count();

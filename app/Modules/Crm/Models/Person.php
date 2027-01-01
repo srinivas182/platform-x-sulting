@@ -20,6 +20,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $job
  * @property bool $may_market
  * @property string|null $permission_note
+ * @property bool $may_whatsapp
+ * @property string|null $whatsapp_note
  * @property int|null $merged_into_id
  * @property Carbon $created_at
  * @property-read Company|null $company
@@ -30,7 +32,7 @@ class Person extends Model
 
     protected $guarded = [];
 
-    protected $attributes = ['company_id' => null, 'email' => null, 'other_emails' => '[]', 'phone' => null, 'job' => null, 'may_market' => false, 'permission_note' => null, 'merged_into_id' => null];
+    protected $attributes = ['company_id' => null, 'email' => null, 'other_emails' => '[]', 'phone' => null, 'job' => null, 'may_market' => false, 'permission_note' => null, 'may_whatsapp' => false, 'whatsapp_note' => null, 'merged_into_id' => null];
 
     protected static function booted(): void
     {
@@ -42,7 +44,7 @@ class Person extends Model
 
     protected function casts(): array
     {
-        return ['other_emails' => 'array', 'may_market' => 'boolean'];
+        return ['other_emails' => 'array', 'may_market' => 'boolean', 'may_whatsapp' => 'boolean'];
     }
 
     /** @return BelongsTo<Company, $this> */

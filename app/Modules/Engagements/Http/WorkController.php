@@ -5,6 +5,9 @@ namespace App\Modules\Engagements\Http;
 use App\Models\User;
 use App\Modules\Audit\Audit;
 use App\Modules\Catalogue\Models\Partner;
+use App\Modules\Crm\LeadScore;
+use App\Modules\Crm\Models\Activity;
+use App\Modules\Crm\Models\Lead;
 use App\Modules\Engagements\Access;
 use App\Modules\Engagements\Delivery;
 use App\Modules\Engagements\Files;
@@ -15,11 +18,13 @@ use App\Modules\Engagements\Models\Member;
 use App\Modules\Engagements\Models\Paper;
 use App\Modules\Engagements\Models\Template;
 use App\Modules\Engagements\Models\Value;
+use App\Modules\Engagements\NextService;
 use App\Modules\Engagements\Room;
 use App\Modules\Identity\Permission;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -52,7 +57,23 @@ class WorkController
         $can = $this->access->edits($u, $engagement);
         $staff = $can ? User::query()->whereNull('suspended_at')->orderBy('name')->get()->filter(Access::qualified(...))->values()->map(fn (User $s): array => ['id' => $s->id, 'name' => $s->name]) : [];
 
-        return Inertia::render('hq/work-one', [...$this->room->hq($engagement, $u, $can), 'can' => $can, 'manage' => $u->allows(Permission::EngagementsManage), 'staff' => $staff, 'partners' => $can ? Partner::query()->signed()->orderBy('name')->get(['id', 'name']) : [], 'stages' => Engagement::STAGES, 'kinds' => Item::KINDS, 'valueKinds' => Value::KINDS, 'valueStates' => Value::STATUSES, 'tab' => $request->string('tab')->value() ?: 'now']);
+        return Inertia::render('hq/work-one', [...$this->room->hq($engagement, $u, $can), 'can' => $can, 'nextServices' => $can && in_array($engagement->stage, ['drive', 'closed'], true) ? app(NextService::class)->for($engagement) : [], 'manage' => $u->allows(Permission::EngagementsManage), 'staff' => $staff, 'partners' => $can ? Partner::query()->signed()->orderBy('name')->get(['id', 'name']) : [], 'stages' => Engagement::STAGES, 'kinds' => Item::KINDS, 'valueKinds' => Value::KINDS, 'valueStates' => Value::STATUSES, 'tab' => $request->string('tab')->value() ?: 'now']);
+    }
+
+    /** Opens a lead for the service that could help next. Someone phones first. */
+    public function suggest(Request $request, Engagement $engagement, NextService $next): RedirectResponse
+    {
+        $u = $this->user($request);
+        $this->access->edit($u, $engagement);
+        $d = $request->validate(['service_id' => 'required|integer']);
+        $engagement->load(['lead', 'service']);
+        $s = collect($next->for($engagement))->firstWhere('id', (int) $d['service_id']) ?? abort(422);
+        $l = Lead::create(['reference' => 'L-'.Str::upper(Str::random(6)), 'person_id' => $engagement->lead->person_id, 'company_id' => $engagement->lead->company_id, 'service_id' => $s['id'], 'owner_id' => $engagement->lead->owner_id, 'stage_at' => now(), 'source' => ['how' => "After {$engagement->reference}"]]);
+        Activity::log($l, 'task', "Talk about {$s['name']}. {$s['why']}", ['due_on' => now('Africa/Johannesburg')->addWeekdays(5)->toDateString(), 'user_id' => $l->owner_id]);
+        LeadScore::refresh($l);
+        Audit::record('Work', 'suggested', "Opened a lead for {$s['name']} after {$engagement->reference}", $l);
+
+        return back()->with('success', 'A lead is open, with a task to talk about it.');
     }
 
     /** The client's own page, with nothing to press. */

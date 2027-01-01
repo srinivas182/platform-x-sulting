@@ -41,6 +41,8 @@ class Settings
             new Definition('billing.valid_days', $money, 'A proposal stays open for', 'After this, the client can no longer accept it.', 'days', 14, false, false, 120),
             new Definition('billing.max_discount', $money, 'Discount allowed without approval', 'Anything higher needs an administrator.', 'percent', 0, false, true),
             new Definition('billing.max_value', $money, 'Proposal value allowed without approval', 'Anything higher needs an administrator. At zero, every proposal is checked.', 'money', 0, false, true),
+            new Definition('marketing.per_month', 'Marketing', 'Marketing messages one person may get', 'Counted over 30 days, for email and WhatsApp together. Anyone above it is left out.', 'number', 4, max: 31),
+            new Definition('marketing.approve_above', 'Marketing', 'Campaign size allowed without approval', 'Larger campaigns need an administrator. At zero, every campaign is checked.', 'number', 0, max: 10000),
             new Definition('affiliate.rate', $share, 'Affiliate commission', 'Share of what the client has paid, excluding VAT.', 'percent', 0, true, true, 50),
             new Definition('affiliate.cap', $share, 'Most an affiliate can earn on one engagement', 'Stops very large projects from paying out of proportion.', 'money', 0, true, true),
             new Definition('agent.full_rate', $share, 'Agent finds and closes the client', 'Share of what the client has paid, excluding VAT.', 'percent', 0, true, true, 50),

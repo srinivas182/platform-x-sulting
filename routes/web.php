@@ -9,6 +9,7 @@ use App\Modules\Billing\Http\InvoiceController;
 use App\Modules\Billing\Http\ProposalController;
 use App\Modules\Booking\Http\BookingController;
 use App\Modules\Booking\Http\MeetingController;
+use App\Modules\Campaigns\Http\CampaignController;
 use App\Modules\Catalogue\Http\CatalogueController;
 use App\Modules\Checks\Http\CheckAdminController;
 use App\Modules\Checks\Http\CheckController;
@@ -26,6 +27,7 @@ use App\Modules\Identity\Http\InvitationController;
 use App\Modules\Identity\Http\PeopleController;
 use App\Modules\Identity\Http\TwoStepController;
 use App\Modules\Integrations\Http\IntegrationController;
+use App\Modules\Messaging\Http\MessageController;
 use App\Modules\Settings\Http\SettingsController;
 use App\Modules\Sharing\CardImage;
 use App\Modules\Sharing\Http\ShareController;
@@ -34,6 +36,7 @@ use App\Modules\Sharing\Http\SharePortalController;
 use App\Modules\Website\Http\LibraryController;
 use App\Modules\Website\Http\PageController;
 use App\Modules\Website\Http\SiteController;
+use App\Modules\Workflows\Http\WorkflowController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -82,6 +85,11 @@ Route::middleware('throttle:forms')->group(function (): void {
     Route::post('invoices/{token}/pay', [ClientBillingController::class, 'pay']);
     Route::post('invoices/{token}/proof', [ClientBillingController::class, 'proof']);
 });
+Route::get('go/{token}', [MessageController::class, 'go'])->where('token', '[A-Za-z0-9]{40}');
+Route::get('stop/{token}', [MessageController::class, 'stopPage'])->where('token', '[A-Za-z0-9]{40}');
+Route::post('stop/{token}', [MessageController::class, 'stop'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1');
+Route::get('webhooks/whatsapp', [MessageController::class, 'hello'])->middleware('throttle:30,1');
+Route::post('webhooks/whatsapp', [MessageController::class, 'notice'])->middleware('throttle:600,1');
 Route::post('webhooks/paystack', [ClientBillingController::class, 'notice'])->middleware('throttle:120,1');
 Route::get('sitemap.xml', [SiteController::class, 'sitemap']);
 Route::get('robots.txt', [SiteController::class, 'robots']);
@@ -220,6 +228,7 @@ Route::middleware(['auth', 'staff'])->prefix('hq')->name('hq.')->group(function 
     Route::middleware('allow:engagements.work')->prefix('engagements/{engagement}')->name('work.')->group(function (): void {
         Route::put('/', [WorkController::class, 'update'])->name('update');
         Route::post('stage', [WorkController::class, 'stage'])->name('stage');
+        Route::post('next-service', [WorkController::class, 'suggest'])->name('suggest');
         Route::post('items/{item?}', [WorkController::class, 'item'])->name('item');
         Route::put('items/{item}', [WorkController::class, 'done'])->name('done');
         Route::delete('items/{item}', [WorkController::class, 'dropItem'])->name('item.drop');
@@ -291,6 +300,37 @@ Route::middleware(['auth', 'staff'])->prefix('hq')->name('hq.')->group(function 
     });
     Route::put('agent-claims/{claim}', [AgentController::class, 'claim'])->middleware('allow:agents.manage')->name('agents.claim');
     Route::put('leads/{lead}/agent', [AgentController::class, 'assign'])->middleware('allow:leads.edit')->name('leads.agent');
+    Route::middleware('allow:campaigns.view')->group(function (): void {
+        Route::get('campaigns', [CampaignController::class, 'index'])->name('campaigns');
+        Route::get('campaigns/{campaign}', [CampaignController::class, 'show'])->name('campaigns.show');
+    });
+    Route::middleware('allow:campaigns.edit')->group(function (): void {
+        Route::post('campaigns', [CampaignController::class, 'create'])->name('campaigns.create');
+        Route::post('campaigns/templates', [CampaignController::class, 'templates'])->name('campaigns.templates');
+        Route::put('campaigns/{campaign}', [CampaignController::class, 'save'])->name('campaigns.save');
+        Route::post('campaigns/{campaign}/test', [CampaignController::class, 'test'])->middleware('throttle:10,1')->name('campaigns.test');
+        Route::post('campaigns/{campaign}/ask', [CampaignController::class, 'ask'])->name('campaigns.ask');
+        Route::post('campaigns/{campaign}/back', [CampaignController::class, 'back'])->name('campaigns.back');
+        Route::post('campaigns/{campaign}/stop', [CampaignController::class, 'stop'])->name('campaigns.stop');
+        Route::post('campaigns/{campaign}/copy', [CampaignController::class, 'copy'])->name('campaigns.copy');
+        Route::delete('campaigns/{campaign}', [CampaignController::class, 'remove'])->name('campaigns.remove');
+    });
+    Route::middleware('allow:workflows.view')->group(function (): void {
+        Route::get('workflows', [WorkflowController::class, 'index'])->name('workflows');
+        Route::get('workflows/{workflow}', [WorkflowController::class, 'show'])->name('workflows.show');
+    });
+    Route::middleware('allow:workflows.edit')->group(function (): void {
+        Route::post('workflows', [WorkflowController::class, 'create'])->middleware('throttle:20,1')->name('workflows.create');
+        Route::put('workflows/{workflow}', [WorkflowController::class, 'save'])->name('workflows.save');
+        Route::post('workflows/{workflow}/test', [WorkflowController::class, 'trial'])->name('workflows.test');
+        Route::post('workflows/{workflow}/on', [WorkflowController::class, 'on'])->name('workflows.on');
+        Route::post('workflows/{workflow}/off', [WorkflowController::class, 'off'])->name('workflows.off');
+        Route::delete('workflows/{workflow}', [WorkflowController::class, 'remove'])->name('workflows.remove');
+    });
+    Route::middleware('allow:workflows.approve')->group(function (): void {
+        Route::post('workflow-runs/{run}/decide', [WorkflowController::class, 'decide'])->name('workflows.decide');
+        Route::post('workflow-runs/{run}/again', [WorkflowController::class, 'again'])->name('workflows.again');
+    });
     Route::middleware('allow:leads.transfer')->group(function (): void {
         Route::get('transfer', [TransferController::class, 'index'])->name('transfer');
         Route::post('transfer/preview', [TransferController::class, 'preview'])->name('transfer.preview');

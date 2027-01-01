@@ -106,7 +106,7 @@ class CheckController
     public function claim(Request $request, Settings $settings, string $token): RedirectResponse
     {
         $r = $this->find($token);
-        $data = $request->validate(['name' => 'required|string|max:120', 'email' => 'required|email|max:190', 'company' => 'nullable|string|max:160', 'phone' => 'nullable|string|max:40|regex:/^[0-9 +()\-]+$/', 'call' => 'boolean', 'may_market' => 'boolean'], ['phone.regex' => 'Use numbers only, for example 082 123 4567.']);
+        $data = $request->validate(['name' => 'required|string|max:120', 'email' => 'required|email|max:190', 'company' => 'nullable|string|max:160', 'phone' => 'nullable|string|max:40|regex:/^[0-9 +()\-]+$/', 'call' => 'boolean', 'may_market' => 'boolean', 'may_whatsapp' => 'boolean'], ['phone.regex' => 'Use numbers only, for example 082 123 4567.']);
         if ($request->filled('website') || $r->enquiry_id !== null) {
             return back();
         }
@@ -115,7 +115,7 @@ class CheckController
             $e = Enquiry::create([
                 'reference' => 'E-'.Str::upper(Str::random(6)), 'name' => $data['name'], 'email' => mb_strtolower($data['email']), 'company' => $data['company'] ?? null, 'phone' => $data['phone'] ?? null,
                 'message' => "Finished the {$check->name} and scored {$r->result['score']} out of 100.".(isset($r->result['gap']['label']) ? " Biggest gap: {$r->result['gap']['label']}." : '').(! empty($data['call']) ? ' Asked us to get in touch.' : ' Asked for the report only.'),
-                'service_id' => $check->service_id, 'sector_id' => $r->sector?->id, 'source' => [...$r->source, 'page' => "/checks/{$check->slug}"], 'may_market' => $data['may_market'] ?? false, 'consent_text' => EnquiryController::CONSENT,
+                'service_id' => $check->service_id, 'sector_id' => $r->sector?->id, 'source' => [...$r->source, 'page' => "/checks/{$check->slug}"], 'may_market' => $data['may_market'] ?? false, 'may_whatsapp' => $data['may_whatsapp'] ?? false, 'consent_text' => EnquiryController::CONSENT,
             ]);
             $r->update(['enquiry_id' => $e->id]);
         });

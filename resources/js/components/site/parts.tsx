@@ -96,7 +96,7 @@ export function CheckList({ checks }: { checks: CheckCard[] }) {
 export const Made = ({ by }: { by: Card['delivery'] }) => <p className="flex gap-2.5"><Check size={20} className="mt-0.5 shrink-0 text-green" aria-hidden />{madeBy[by]}</p>;
 
 export function EnquiryForm({ choices, service, sector }: { choices: Choice[]; service?: string; sector?: string }) {
-    const f = useForm({ name: '', email: '', phone: '', company: '', message: '', service: service ?? '', sector: sector ?? '', may_market: false, page: '', website: '' });
+    const f = useForm({ name: '', email: '', phone: '', company: '', message: '', service: service ?? '', sector: sector ?? '', may_market: false, may_whatsapp: false, page: '', website: '' });
     const pages = (usePage().props.pages ?? []) as string[];
     const [sent, setSent] = useState(false);
     if (sent) return <div role="status" className="rounded-box bg-green-wash p-7"><h3 className="text-xl">We have your message</h3><p className="mt-2">A person will read it and reply to {f.data.email || 'you'}. If it is urgent, say so in a reply to our email.</p></div>;
@@ -109,7 +109,7 @@ export function EnquiryForm({ choices, service, sector }: { choices: Choice[]; s
             {!service && choices.length > 0 && <div className="sm:col-span-2"><Select label="What is it about?" optional value={f.data.service} onChange={(e) => f.setData('service', e.target.value)}><option value="">I am not sure yet</option>{choices.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</Select></div>}
             <div className="sm:col-span-2"><Area label="What is worrying you?" required rows={5} value={f.data.message} onChange={(e) => f.setData('message', e.target.value)} error={f.errors.message} /></div>
             <div className="absolute -left-[9999px]" aria-hidden><label>Leave this empty<input tabIndex={-1} autoComplete="off" value={f.data.website} onChange={(e) => f.setData('website', e.target.value)} /></label></div>
-            <div className="sm:col-span-2"><Tick checked={f.data.may_market} onChange={(e) => f.setData('may_market', e.target.checked)}>Send me useful tips and news by email. I can stop at any time.</Tick><p className="mt-1 mb-4 text-sm text-muted">We use your details to reply to you, and send tips only if you tick the box. {pages.includes('privacy') && <Link href="/privacy" className="link">How we handle your information</Link>}</p><Button type="submit" busy={f.processing} className="w-full sm:w-auto">Send my message</Button></div>
+            <div className="sm:col-span-2"><Tick checked={f.data.may_market} onChange={(e) => f.setData('may_market', e.target.checked)}>Send me useful tips and news by email. I can stop at any time.</Tick>{f.data.phone.trim() && <Tick checked={f.data.may_whatsapp} onChange={(e) => f.setData('may_whatsapp', e.target.checked)}>You may also send me tips and news on WhatsApp. I can stop at any time.</Tick>}<p className="mt-1 mb-4 text-sm text-muted">We use your details to reply to you, and send tips only if you tick the box. {pages.includes('privacy') && <Link href="/privacy" className="link">How we handle your information</Link>}</p><Button type="submit" busy={f.processing} className="w-full sm:w-auto">Send my message</Button></div>
         </form>
     );
 }

@@ -1,7 +1,7 @@
 import { cx, Logo, Notice } from '@/components/ui';
 import { useShared } from '@/lib/shared';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { HandCoins, UserRoundCheck, HeartHandshake, Share2, Banknote, BriefcaseBusiness, BookOpen, CalendarDays, CircleUser, FileSignature, Building2, Gauge, History, Kanban, Layers, LogOut, Menu, PanelsTopLeft, Plug, Search, Settings, Sun, Users, X } from 'lucide-react';
+import { Megaphone, Workflow, HandCoins, UserRoundCheck, HeartHandshake, Share2, Banknote, BriefcaseBusiness, BookOpen, CalendarDays, CircleUser, FileSignature, Building2, Gauge, History, Kanban, Layers, LogOut, Menu, PanelsTopLeft, Plug, Search, Settings, Sun, Users, X } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
 type Item = { label: string; href: string; icon: typeof Sun; needs: string[]; words: string };
@@ -14,6 +14,10 @@ export const nav: { group: string; items: Item[] }[] = [
         { label: 'Client work', href: '/hq/engagements', icon: BriefcaseBusiness, needs: ['engagements.view', 'engagements.work'], words: 'engagement project delivery value findings review partner plan stage' },
         { label: 'Money', href: '/hq/invoices', icon: Banknote, needs: ['billing.view'], words: 'invoices payments overdue refund credit accounting vat' },
         { label: 'Clients', href: '/hq/clients', icon: Building2, needs: ['leads.view'], words: 'companies people contacts customers import export duplicates merge' },
+    ] },
+    { group: 'Growth', items: [
+        { label: 'Campaigns', href: '/hq/campaigns', icon: Megaphone, needs: ['campaigns.view'], words: 'email whatsapp newsletter marketing send audience template unsubscribe' },
+        { label: 'Workflows', href: '/hq/workflows', icon: Workflow, needs: ['workflows.view'], words: 'automation follow up rule trigger reminder automatic' },
     ] },
     { group: 'Website', items: [
         { label: 'Pages', href: '/hq/website', icon: PanelsTopLeft, needs: ['content.view'], words: 'website home about edit publish cms' },

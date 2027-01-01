@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property string $message
  * @property array<string, string|null> $source
  * @property bool $may_market
+ * @property bool $may_whatsapp
  * @property string $consent_text
  * @property int|null $lead_id
  * @property int|null $person_id
@@ -38,7 +39,7 @@ class Enquiry extends Model
 
     protected function casts(): array
     {
-        return ['source' => 'array', 'may_market' => 'boolean'];
+        return ['source' => 'array', 'may_market' => 'boolean', 'may_whatsapp' => 'boolean'];
     }
 
     /** @return BelongsTo<Service, $this> */
