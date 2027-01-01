@@ -35,7 +35,7 @@ services:
     volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, certificates:/data]
     networks: [inside]
     depends_on: [web]
-    healthcheck: { test: ["CMD", "wget", "-qO/dev/null", "http://localhost:2019/config/"], interval: 10s, timeout: 5s, retries: 6, start_period: 5s }
+    healthcheck: { test: ["CMD", "wget", "-qO/dev/null", "http://127.0.0.1:2019/config/"], interval: 10s, timeout: 5s, retries: 6, start_period: 5s }
 
   web:
     <<: *app
