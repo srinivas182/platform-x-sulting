@@ -1,6 +1,10 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Booking\BookingMail;
+use App\Modules\Booking\CalendarReader;
+use App\Modules\Booking\Models\Booking;
+use App\Modules\Booking\Models\Host;
 use App\Modules\Catalogue\Models\Sector;
 use App\Modules\Catalogue\Models\Service;
 use App\Modules\Checks\Definition;
@@ -14,6 +18,7 @@ use App\Modules\Settings\Settings;
 use App\Modules\Website\Blocks;
 use App\Modules\Website\Models\Page;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Str;
 
@@ -67,3 +72,26 @@ Artisan::command('site:install', function (): int {
 
 /** Deletes check answers nobody claimed. */
 Schedule::command('model:prune', ['--model' => [CheckResult::class]])->daily();
+
+/** Reminds people a day and an hour before. Each reminder is marked first, so it can never be sent twice. */
+Artisan::command('bookings:remind', function (): int {
+    foreach (['reminded_day_at' => 24 * 60, 'reminded_hour_at' => 60] as $column => $minutes) {
+        // Someone who books late does not need the earlier reminder as well.
+        $due = Booking::query()->with('enquiry')->where('status', 'booked')->whereNull($column)->whereBetween('starts_at', [now(), now()->addMinutes($minutes)])->whereRaw("updated_at < starts_at - interval '{$minutes} minutes'")->get();
+        foreach ($due as $b) {
+            if (Booking::query()->whereKey($b->id)->whereNull($column)->toBase()->update([$column => now()])) {
+                Mail::to($b->enquiry->email)->queue(new BookingMail($b->id, 'reminder'));
+            }
+        }
+    }
+
+    return 0;
+})->purpose('Send meeting reminders');
+Schedule::command('bookings:remind')->everyFiveMinutes()->withoutOverlapping();
+
+Artisan::command('calendars:read', function (CalendarReader $reader): int {
+    Host::query()->where('active', true)->whereNotNull('calendar_url')->each(fn (Host $h) => $reader->read($h));
+
+    return 0;
+})->purpose('Read busy times from linked calendars');
+Schedule::command('calendars:read')->everyTenMinutes()->withoutOverlapping();

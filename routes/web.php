@@ -1,6 +1,8 @@
 <?php
 
 use App\Modules\Audit\HistoryController;
+use App\Modules\Booking\Http\BookingController;
+use App\Modules\Booking\Http\MeetingController;
 use App\Modules\Catalogue\Http\CatalogueController;
 use App\Modules\Checks\Http\CheckAdminController;
 use App\Modules\Checks\Http\CheckController;
@@ -28,6 +30,7 @@ Route::middleware(RememberSource::class)->group(function (): void {
     Route::get('insights/{slug}', [SiteController::class, 'article']);
     Route::get('checks', [CheckController::class, 'index'])->name('checks');
     Route::get('checks/{slug}', [CheckController::class, 'show']);
+    Route::get('book', [BookingController::class, 'show'])->name('book');
     Route::get('results/{token}', [CheckController::class, 'result'])->name('result');
     Route::get('contact', [SiteController::class, 'contact']);
 });
@@ -36,6 +39,11 @@ Route::post('checks/{slug}', [CheckController::class, 'finish'])->middleware('th
 Route::post('checks/{slug}/reached', [CheckController::class, 'reached'])->middleware('throttle:steps');
 Route::post('results/{token}', [CheckController::class, 'claim'])->middleware('throttle:forms');
 Route::get('results/{token}/report.pdf', [CheckController::class, 'report'])->middleware('throttle:checks');
+Route::post('book', [BookingController::class, 'store'])->middleware('throttle:forms');
+Route::get('bookings/{token}', [BookingController::class, 'manage'])->name('booking');
+Route::post('bookings/{token}/move', [BookingController::class, 'move'])->middleware('throttle:forms');
+Route::post('bookings/{token}/cancel', [BookingController::class, 'cancel'])->middleware('throttle:forms');
+Route::get('bookings/{token}/meeting.ics', [BookingController::class, 'calendar']);
 Route::get('sitemap.xml', [SiteController::class, 'sitemap']);
 Route::get('robots.txt', [SiteController::class, 'robots']);
 
@@ -66,6 +74,14 @@ Route::middleware(['auth', 'staff'])->prefix('hq')->name('hq.')->group(function 
 
     Route::get('enquiries', [EnquiryController::class, 'index'])->middleware('allow:leads.view')->name('enquiries');
     Route::put('enquiries/{enquiry}', [EnquiryController::class, 'update'])->middleware('allow:leads.edit')->name('enquiries.update');
+
+    Route::middleware('allow:meetings.view')->group(function (): void {
+        Route::get('meetings', [MeetingController::class, 'index'])->name('meetings');
+        Route::put('meetings/{booking}', [MeetingController::class, 'outcome'])->name('meetings.outcome');
+        Route::post('meetings/{booking}/cancel', [MeetingController::class, 'cancel'])->name('meetings.cancel');
+        Route::get('meeting-times/{user?}', [MeetingController::class, 'times'])->name('times');
+        Route::put('meeting-times/{user}', [MeetingController::class, 'saveTimes'])->name('times.save');
+    });
 
     Route::middleware('allow:content.view')->group(function (): void {
         Route::get('website', [PageController::class, 'index'])->name('website');

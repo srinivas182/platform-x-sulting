@@ -169,6 +169,12 @@ final class Scorer
 
             return $base ? ['low' => self::neat($base * $v['low'] / 100), 'high' => self::neat($base * $v['high'] / 100), 'title' => $v['title'], 'text' => $v['text'], 'assumptions' => $v['assumptions']] : [];
         }
+        if ($v['kind'] === 'product') {
+            [$each, $many] = [$num('base'), $num('spent')];
+            $base = (float) $each * (float) $many * $v['times'];
+
+            return $base > 0 ? ['low' => self::neat($base * $v['low'] / 100), 'high' => self::neat($base * $v['high'] / 100), 'title' => $v['title'], 'text' => $v['text'], 'assumptions' => $v['assumptions']] : [];
+        }
         if ($v['kind'] === 'project') {
             [$budget, $spent, $done] = [$num('base'), $num('spent'), $num('done')];
             if (! $budget || $spent === null || $done === null || $spent <= 0) {

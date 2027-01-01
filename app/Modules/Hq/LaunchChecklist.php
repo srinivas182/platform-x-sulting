@@ -3,6 +3,7 @@
 namespace App\Modules\Hq;
 
 use App\Models\User;
+use App\Modules\Booking\Models\Host;
 use App\Modules\Catalogue\Models\Service;
 use App\Modules\Identity\Permission;
 use App\Modules\Identity\Role;
@@ -40,6 +41,10 @@ final class LaunchChecklist
         $live = $services->whereNotNull('live_at')->count();
         $noLead = $services->whereNull('lead_name')->count();
         $add(Permission::CatalogueEdit, 'services', 'Put your services live', $noLead ? "{$noLead} still need a named lead." : 'Finish the open checks on each service.', $live, max($services->count(), 1), '/hq/services', 'Open services');
+
+        $hosts = Host::query()->where('active', true)->get();
+        $stale = $hosts->first(fn (Host $h): bool => $h->stale());
+        $add(Permission::MeetingsManage, 'meetings', $stale ? 'A linked calendar stopped working' : 'Open your meeting times', $stale ? 'Nobody can book that person until the calendar link is fixed.' : 'Visitors can book a call once one person opens their times.', $stale ? 0 : min($hosts->count(), 1), 1, '/hq/meetings', 'Open meetings');
 
         $pages = Page::query()->with('versions')->get();
         $up = $pages->filter(fn (Page $p): bool => $p->versions->contains(fn ($v): bool => ! $v->live_from->isFuture()))->count();

@@ -1,13 +1,14 @@
 import { cx, Logo, Notice } from '@/components/ui';
 import { useShared } from '@/lib/shared';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { BookOpen, CircleUser, Gauge, History, Inbox, Layers, LogOut, Menu, PanelsTopLeft, Plug, Search, Settings, Sun, Users, X } from 'lucide-react';
+import { BookOpen, CalendarDays, CircleUser, Gauge, History, Inbox, Layers, LogOut, Menu, PanelsTopLeft, Plug, Search, Settings, Sun, Users, X } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
 type Item = { label: string; href: string; icon: typeof Sun; needs: string[]; words: string };
 export const nav: { group: string; items: Item[] }[] = [
     { group: 'Work', items: [
         { label: 'Today', href: '/hq', icon: Sun, needs: ['hq.access'], words: 'home dashboard launch checklist' },
+        { label: 'Meetings', href: '/hq/meetings', icon: CalendarDays, needs: ['meetings.view'], words: 'calls calendar booking availability times' },
         { label: 'Enquiries', href: '/hq/enquiries', icon: Inbox, needs: ['leads.view'], words: 'leads contact form messages' },
     ] },
     { group: 'Website', items: [
@@ -48,7 +49,7 @@ export default function HqLayout({ title, lead, action, children }: { title: str
                 <div key={g.group}>
                     <p className="px-3 pb-1 text-[13px] text-[#a9b7cd]">{g.group}</p>
                     <ul>{g.items.map((i) => {
-                        const on = i.href === '/hq' ? path === '/hq' : path.startsWith(i.href);
+                        const on = i.href === '/hq' ? path === '/hq' : path.startsWith(i.href) || (i.href === '/hq/meetings' && path.startsWith('/hq/meeting-times'));
                         return <li key={i.href}><Link href={i.href} onClick={() => setMenu(false)} aria-current={on ? 'page' : undefined} className={cx('mb-0.5 flex min-h-11 items-center gap-3 rounded-ctl px-3 font-medium', on ? 'bg-navy-3 text-white' : 'text-[#c9d4e6] hover:bg-navy-2 hover:text-white')}><i.icon size={19} aria-hidden />{i.label}</Link></li>;
                     })}</ul>
                 </div>
