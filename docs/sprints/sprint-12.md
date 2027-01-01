@@ -34,6 +34,10 @@ Ready means: built and tested on our own machines. **Nothing is deployed.** What
 - A payment from a client without an email address caused a hidden error. Fixed.
 - Reports took 5 to 11 seconds with 20,000 clients. Now under half a second. A test compares the quick sums with the records.
 
+## Started for real, once
+
+GitHub now builds the image and starts the website, worker, clock, renderer, front server, database and cache before every merge. It opens a page, makes a backup, and installs a broken version on purpose to see that the release goes back by itself. The first tries found five faults in our server files. All are fixed. The virus scanner and the copy of backups to a second place are not part of this check.
+
 ## Measured
 
 | | Goal | Result here |
@@ -48,6 +52,7 @@ These are laboratory numbers from one machine, not from real visitors.
 
 ## Checks
 
+- 365 server tests, 34 of them new, and 17 for the screens.
 - Every role opened every page in its own menu at 1440 and 360 px.
 - The virus check was tested with a stand-in, because the real scanner could not be installed here.
 - Email, WhatsApp, Paystack, Claude and calendars were never used for real.
