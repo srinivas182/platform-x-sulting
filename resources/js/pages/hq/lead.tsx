@@ -9,7 +9,7 @@ import { useRef, useState } from 'react';
 import { LoseLead } from './leads';
 
 type Props = {
-    lead: Lead & { serviceId: number | null; ownerId: number | null; why: { label: string; points: number }[]; source: Record<string, string | null>; lostReason: string | null; created: string; call: { when: string; mode: string } | null };
+    lead: Lead & { serviceId: number | null; ownerId: number | null; why: { label: string; points: number }[]; source: Record<string, string | null>; referral: { by: string; card: string | null; review: string } | null; lostReason: string | null; created: string; call: { when: string; mode: string } | null };
     tasks: { id: number; body: string; due: string | null }[];
     person: { id: number; name: string; email: string | null; phone: string | null; job: string | null; mayMarket: boolean };
     company: { id: number; name: string; size: string | null; sector: string | null; public: boolean } | null;
@@ -25,7 +25,7 @@ export default function LeadPage({ lead: l, tasks, person: p, company: c, papers
     const names = Object.entries(stages).filter(([k]) => !['won', 'lost'].includes(k));
     const at = names.findIndex(([k]) => k === l.stage);
     const move = (stage: string) => router.put(`/hq/leads/${l.id}/stage`, { stage }, { preserveScroll: true });
-    const from = l.source.how ?? (l.source.campaign ? `The campaign “${l.source.campaign}”` : l.source.from ? `${l.source.from}` : 'Straight to the website');
+    const from = l.referral ? `${l.referral.by} shared it${l.referral.card ? ` with the card “${l.referral.card}”` : ''}` : l.source.how ?? (l.source.campaign ? `The campaign “${l.source.campaign}”` : l.source.from ? `${l.source.from}` : 'Straight to the website');
     return (
         <HqLayout title={p.name} lead={<><Link href="/hq/leads" className="link">Leads</Link>. {c?.name ?? 'No company yet'}, {l.reference}</>} action={edit && open && <div className="flex gap-2"><Button kind="line" onClick={() => setLose(true)}>Lost</Button><Button kind="line" onClick={() => move('won')}>Won</Button></div>}>
             {open ? <ol aria-label="Stage" className="mb-6 flex overflow-x-auto rounded-ctl border border-line bg-white">{names.map(([k, n], i) => <li key={k} className="flex-1"><button type="button" disabled={!edit} aria-current={i === at ? 'step' : undefined} onClick={() => i !== at && move(k)} className={cx('flex min-h-12 w-full items-center justify-center gap-1.5 border-r border-line px-3 font-medium whitespace-nowrap', i === at ? 'bg-navy text-white' : i < at ? 'bg-green-wash text-green' : 'hover:bg-wash')}>{i < at && <Check size={16} aria-hidden />}{n}</button></li>)}</ol>

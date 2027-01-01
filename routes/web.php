@@ -23,6 +23,10 @@ use App\Modules\Identity\Http\PeopleController;
 use App\Modules\Identity\Http\TwoStepController;
 use App\Modules\Integrations\Http\IntegrationController;
 use App\Modules\Settings\Http\SettingsController;
+use App\Modules\Sharing\CardImage;
+use App\Modules\Sharing\Http\ShareController;
+use App\Modules\Sharing\Http\ShareLibraryController;
+use App\Modules\Sharing\Http\SharePortalController;
 use App\Modules\Website\Http\LibraryController;
 use App\Modules\Website\Http\PageController;
 use App\Modules\Website\Http\SiteController;
@@ -44,6 +48,12 @@ Route::middleware(RememberSource::class)->group(function (): void {
     Route::get('results/{token}', [CheckController::class, 'result'])->name('result');
     Route::get('contact', [SiteController::class, 'contact']);
 });
+Route::get('s/{code}/{card}/{size}.png', [ShareController::class, 'picture'])->whereNumber('card')->whereIn('size', array_keys(CardImage::SIZES))->middleware('throttle:120,1')->name('share.picture');
+Route::get('s/{code}/{card?}', [ShareController::class, 'open'])->whereNumber('card')->name('share.open');
+Route::post('s/keep', [ShareController::class, 'keep'])->middleware('throttle:forms');
+Route::get('cards/{card}.png', [ShareController::class, 'preview'])->whereNumber('card')->middleware('throttle:120,1')->name('share.preview');
+Route::get('refer/join', [ShareController::class, 'join']);
+Route::post('refer/join', [ShareController::class, 'ask'])->middleware('throttle:forms');
 Route::post('enquiry', [EnquiryController::class, 'store'])->middleware('throttle:forms');
 Route::post('checks/{slug}', [CheckController::class, 'finish'])->middleware('throttle:checks');
 Route::post('checks/{slug}/reached', [CheckController::class, 'reached'])->middleware('throttle:steps');
@@ -86,6 +96,12 @@ Route::middleware(['auth', 'password.confirm'])->group(function (): void {
 Route::middleware(['auth', 'guest.portal'])->prefix('portal')->name('portal.')->group(function (): void {
     Route::get('/', [PortalController::class, 'index'])->name('home');
     Route::get('account', fn () => Inertia::render('portal/account'))->name('account');
+    Route::middleware('role:client,affiliate')->group(function (): void {
+        Route::get('share', [SharePortalController::class, 'show'])->name('share');
+        Route::put('share', [SharePortalController::class, 'save'])->name('share.save');
+        Route::post('share/terms', [SharePortalController::class, 'accept'])->name('share.terms');
+        Route::post('share/referrals/{referral}', [SharePortalController::class, 'declare'])->name('share.declare');
+    });
     Route::get('{engagement}', [PortalController::class, 'show'])->whereNumber('engagement')->name('show');
     Route::get('{engagement}/papers/{paper}', [PortalController::class, 'file'])->name('file');
     Route::get('{engagement}/values/{value}/proof', [PortalController::class, 'valueFile'])->name('value-file');
@@ -199,6 +215,26 @@ Route::middleware(['auth', 'staff'])->prefix('hq')->name('hq.')->group(function 
         Route::get('work-plans', [WorkController::class, 'templates'])->name('work.templates');
         Route::put('work-plans/{template}', [WorkController::class, 'saveTemplate'])->name('work.templates.save');
     });
+    Route::middleware('allow:content.view')->group(function (): void {
+        Route::get('share', [ShareLibraryController::class, 'index'])->name('share');
+        Route::get('share/{card}', [ShareLibraryController::class, 'show'])->whereNumber('card')->name('share.show');
+    });
+    Route::middleware('allow:content.edit')->group(function (): void {
+        Route::post('share', [ShareLibraryController::class, 'store'])->name('share.store');
+        Route::put('share/{card}', [ShareLibraryController::class, 'save'])->whereNumber('card')->name('share.save');
+        Route::post('share/{card}/step', [ShareLibraryController::class, 'step'])->name('share.step');
+    });
+    Route::post('share/approve', [ShareLibraryController::class, 'approveAll'])->middleware('allow:content.publish')->name('share.approve');
+    Route::get('referrals', [ShareLibraryController::class, 'referrals'])->middleware('allow:referrals.view')->name('referrals');
+    Route::middleware('allow:referrals.review')->group(function (): void {
+        Route::put('referrals/{referral}', [ShareLibraryController::class, 'decide'])->name('referrals.decide');
+        Route::put('share-links/{link}', [ShareLibraryController::class, 'pause'])->name('share.pause');
+    });
+    Route::middleware('allow:settings.edit')->group(function (): void {
+        Route::get('share-terms', [ShareLibraryController::class, 'terms'])->name('share.terms');
+        Route::post('share-terms', [ShareLibraryController::class, 'publish'])->name('share.terms.publish');
+    });
+    Route::post('clients/people/{person}/share', [ShareLibraryController::class, 'invite'])->middleware(['allow:leads.edit', 'throttle:30,1'])->name('share.invite');
     Route::middleware('allow:leads.transfer')->group(function (): void {
         Route::get('transfer', [TransferController::class, 'index'])->name('transfer');
         Route::post('transfer/preview', [TransferController::class, 'preview'])->name('transfer.preview');

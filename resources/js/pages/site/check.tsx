@@ -1,14 +1,15 @@
 import type { Q } from '@/components/checks/logic';
 import { Runner } from '@/components/checks/runner';
+import { From, type Shared } from '@/components/site/from';
 import { Brackets } from '@/components/ui';
 import SiteLayout from '@/layouts/site';
 import { send } from '@/lib/send';
 import { router, usePage } from '@inertiajs/react';
 import { useCallback, useRef, useState } from 'react';
 
-type Props = { check: { name: string; slug: string; question: string; intro: string; version: number; questions: Q[] }; sectors: { slug: string; name: string }[] };
+type Props = { check: { name: string; slug: string; question: string; intro: string; version: number; questions: Q[] }; sectors: { slug: string; name: string }[]; from?: Shared };
 
-export default function Check({ check: c, sectors }: Props) {
+export default function Check({ check: c, sectors, from }: Props) {
     const errors = usePage().props.errors as Record<string, string>;
     const [busy, setBusy] = useState(false);
     const seen = useRef(new Set<string>());
@@ -16,6 +17,7 @@ export default function Check({ check: c, sectors }: Props) {
     const reach = useCallback((id: string) => { if (!seen.current.has(id)) { seen.current.add(id); void send('POST', `/checks/${c.slug}/reached`, { question: id }).catch(() => undefined); } }, [c.slug]);
     return (
         <SiteLayout>
+            <From from={from} />
             <section className="on-dark bg-navy px-4 pt-8 pb-16 sm:px-6 sm:pt-12 sm:pb-24">
                 <div className="mx-auto max-w-3xl">
                     <h1 className="text-[32px] leading-tight text-white sm:text-5xl">{c.question}</h1>

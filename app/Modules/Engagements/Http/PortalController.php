@@ -15,6 +15,7 @@ use App\Modules\Engagements\Models\Member;
 use App\Modules\Engagements\Models\Paper;
 use App\Modules\Engagements\Models\Value;
 use App\Modules\Engagements\Room;
+use App\Modules\Identity\Role;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -32,11 +33,16 @@ class PortalController
     public function index(Request $request): Response|RedirectResponse
     {
         $mine = Member::query()->active()->where('user_id', $this->user($request)->id)->where('side', '!=', 'team')->with(['engagement.lead.person', 'engagement.lead.company', 'engagement.service', 'engagement.owner'])->latest('id')->get();
+        $u = $this->user($request);
+        $shares = $u->hasRole(Role::Client) || $u->hasRole(Role::Affiliate);
+        if ($mine->isEmpty() && $u->hasRole(Role::Affiliate)) {
+            return to_route('portal.share');
+        }
         if ($mine->count() === 1 && ! $request->boolean('all')) {
             return to_route('portal.show', $mine->firstOrFail()->engagement_id);
         }
 
-        return Inertia::render('portal/home', ['list' => $mine->map(fn (Member $m): array => [...$this->room->head($m->engagement), 'side' => $m->side]), 'stages' => Engagement::STAGES]);
+        return Inertia::render('portal/home', ['shares' => $shares, 'list' => $mine->map(fn (Member $m): array => [...$this->room->head($m->engagement), 'side' => $m->side]), 'stages' => Engagement::STAGES]);
     }
 
     public function show(Request $request, Engagement $engagement): Response

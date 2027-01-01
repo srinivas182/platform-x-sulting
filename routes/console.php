@@ -25,6 +25,7 @@ use App\Modules\Identity\Role;
 use App\Modules\Identity\Services\InvitePerson;
 use App\Modules\Settings\Models\SettingValue;
 use App\Modules\Settings\Settings;
+use App\Modules\Sharing\Models\Card;
 use App\Modules\Website\Blocks;
 use App\Modules\Website\Models\Page;
 use Illuminate\Support\Facades\Artisan;
@@ -81,6 +82,11 @@ Artisan::command('site:install', function (): int {
     Template::query()->firstOrCreate(['service_id' => null], ['name' => 'General work', 'items' => $plans['all']]);
     foreach (Service::query()->get() as $s) {
         Template::query()->firstOrCreate(['service_id' => $s->id], ['name' => $s->first_step, 'items' => [...$plans['all'], ...($plans[$s->code] ?? [])]]);
+    }
+    if (Card::query()->doesntExist()) {
+        foreach (require database_path('content/share-cards.php') as $n => $c) {
+            Card::create([...collect($c)->except(['code', 'sector'])->all(), 'service_id' => isset($c['code']) ? Service::query()->where('code', $c['code'])->value('id') : null, 'sector_id' => isset($c['sector']) ? Sector::query()->where('slug', $c['sector'])->value('id') : null, 'position' => $n]);
+        }
     }
     foreach (require database_path('content/pages.php') as [$slug, $name, $title, $description, $blocks]) {
         Page::query()->firstOrCreate(['slug' => $slug], ['name' => $name, 'title' => $title, 'description' => $description, 'blocks' => Blocks::clean($blocks)]);

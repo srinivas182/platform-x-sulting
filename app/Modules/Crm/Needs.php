@@ -10,6 +10,7 @@ use App\Modules\Crm\Models\Lead;
 use App\Modules\Engagements\Access;
 use App\Modules\Engagements\Models\Engagement;
 use App\Modules\Identity\Permission;
+use App\Modules\Sharing\Models\Referral;
 use Illuminate\Database\Eloquent\Builder;
 
 /** What a salesperson should do today, most urgent first. */
@@ -50,6 +51,9 @@ final class Needs
             foreach (Proposal::query()->with('lead.person')->where('status', 'review')->limit(10)->get() as $p) {
                 $out[] = ['id' => "p{$p->id}", 'href' => "/hq/proposals/{$p->id}", 'name' => "{$p->reference} for {$p->lead->person->name}", 'why' => 'A proposal needs your approval.', 'tone' => 'warn'];
             }
+        }
+        if ($u->allows(Permission::ReferralsReview) && ($n = Referral::query()->where('review', 'review')->count()) > 0) {
+            $out[] = ['id' => 'refs', 'href' => '/hq/referrals?show=check', 'name' => $n === 1 ? 'One referral to check' : "{$n} referrals to check", 'why' => 'Something looks unusual. Allow it or refuse it.', 'tone' => 'warn'];
         }
         if ($u->allows(Permission::BillingEdit)) {
             foreach (Payment::query()->with('invoice')->whereIn('status', ['proof', 'check'])->oldest()->limit(10)->get() as $p) {

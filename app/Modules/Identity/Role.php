@@ -56,8 +56,8 @@ enum Role: string
         return match ($this) {
             self::Admin => Permission::cases(),
             self::Marketing => [Permission::HqAccess, Permission::ContentView, Permission::ContentEdit, Permission::CatalogueView, Permission::LeadsView],
-            self::Sales => [Permission::HqAccess, Permission::ContentView, Permission::CatalogueView, Permission::LeadsView, Permission::LeadsEdit, Permission::MeetingsView, Permission::ProposalsEdit, Permission::BillingView, Permission::EngagementsView],
-            self::Finance => [Permission::HqAccess, Permission::CatalogueView, Permission::SettingsView, Permission::HistoryMoney, Permission::BillingView, Permission::BillingEdit, Permission::EngagementsView],
+            self::Sales => [Permission::HqAccess, Permission::ContentView, Permission::CatalogueView, Permission::LeadsView, Permission::LeadsEdit, Permission::MeetingsView, Permission::ProposalsEdit, Permission::BillingView, Permission::EngagementsView, Permission::ReferralsView],
+            self::Finance => [Permission::HqAccess, Permission::CatalogueView, Permission::SettingsView, Permission::HistoryMoney, Permission::BillingView, Permission::BillingEdit, Permission::EngagementsView, Permission::ReferralsView, Permission::ReferralsReview],
             self::Consultant => [Permission::HqAccess, Permission::CatalogueView, Permission::ChecksEdit, Permission::ChecksApprove, Permission::MeetingsView, Permission::ProposalsDraft, Permission::EngagementsWork],
             self::Partner, self::Agent, self::Affiliate, self::Client => [],
         };

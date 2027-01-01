@@ -17,10 +17,23 @@ class RememberSource
             $request->session()->put('source', [
                 'landed' => '/'.ltrim($request->path(), '/'),
                 'from' => is_string($referrer) && $referrer !== $request->getHost() ? $referrer : null,
-                'campaign' => $clean('utm_campaign'), 'channel' => $clean('utm_source'),
+                'campaign' => $clean('utm_campaign'), 'channel' => $clean('utm_source'), ...$this->kept($request),
             ]);
         }
 
         return $next($request);
+    }
+
+    /**
+     * Who sent this visitor, if they asked us to remember it on this device.
+     *
+     * @return array<string, string|null>
+     */
+    private function kept(Request $request): array
+    {
+        $c = $request->cookie('ref');
+        $c = is_string($c) ? json_decode($c, true) : null;
+
+        return is_array($c) && isset($c['ref'], $c['ref_at']) && is_string($c['ref']) ? ['ref' => $c['ref'], 'card' => $c['card'] ?? null, 'via' => $c['via'] ?? null, 'ref_at' => $c['ref_at']] : [];
     }
 }

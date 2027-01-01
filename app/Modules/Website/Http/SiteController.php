@@ -108,7 +108,7 @@ class SiteController
 
     public function robots(): HttpResponse
     {
-        $body = app()->isProduction() ? "User-agent: *\nDisallow: /hq\nDisallow: /login\nDisallow: /results\nDisallow: /bookings\nDisallow: /proposals\nDisallow: /invoices\nSitemap: ".url('/sitemap.xml')."\n" : "User-agent: *\nDisallow: /\n";
+        $body = app()->isProduction() ? "User-agent: *\nDisallow: /hq\nDisallow: /login\nDisallow: /results\nDisallow: /bookings\nDisallow: /proposals\nDisallow: /invoices\nDisallow: /portal\nSitemap: ".url('/sitemap.xml')."\n" : "User-agent: *\nDisallow: /\n";
 
         return response($body)->header('Content-Type', 'text/plain');
     }

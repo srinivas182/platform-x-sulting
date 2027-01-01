@@ -37,12 +37,24 @@ class CheckController
     public function show(string $slug): Response
     {
         $check = $this->live($slug);
+
+        return $this->page($check, $this->site->meta($check->name, $check->version->definition['intro'] ?? '', "/checks/{$check->slug}"));
+    }
+
+    /**
+     * The same page for someone who came by themselves and someone who opened a shared link.
+     *
+     * @param  array<string, mixed>  $meta
+     * @param  array<string, mixed>|null  $from
+     */
+    public function page(Check $check, array $meta, ?array $from = null): Response
+    {
         $v = $check->version ?? abort(404);
 
         return Inertia::render('site/check', [
             'check' => ['name' => $check->name, 'slug' => $check->slug, 'question' => $check->service->question, 'version' => $v->number, ...Definition::forVisitor($v->definition)],
             'sectors' => Sector::query()->orderBy('position')->get(['slug', 'name']),
-            'meta' => $this->site->meta($check->name, $v->definition['intro'], "/checks/{$check->slug}"),
+            'from' => $from, 'meta' => $meta,
         ]);
     }
 

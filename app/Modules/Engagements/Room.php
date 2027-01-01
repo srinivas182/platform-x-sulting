@@ -52,6 +52,8 @@ final class Room
             'messages' => $e->messages->whereNull('member_id')->sortBy('id')->values()->map(fn (Message $x): array => $this->message($x, ! $x->from_team)),
             'feedback' => $main ? $e->feedback->whereNull('answered_at')->sortBy('id')->values()->map(fn (Feedback $f): array => ['id' => $f->id, 'ask' => Engagement::ASKS[$f->point] ?? 'How did we do?']) : [],
             'invoices' => $main ? Invoice::query()->whereNotNull('number')->where('lead_id', $e->lead_id)->where(fn ($q) => $q->where('proposal_id', $e->proposal_id)->orWhereNull('proposal_id'))->latest('id')->get()->map(fn (Invoice $i): array => ['number' => $i->number, 'token' => $i->token, 'label' => $i->label, 'total' => $i->total_cents / 100, 'balance' => max(0, $i->balance_cents) / 100, 'state' => $i->shown(), 'due' => $i->due_on?->format('Y-m-d')]) : null,
+            // Sharing is offered only to a happy client with nothing to pay. It never sits beside a price.
+            'mayShare' => $m !== null && $e->feedback->contains(fn (Feedback $f): bool => ($f->score ?? 0) >= 4) && ! Invoice::query()->where('lead_id', $e->lead_id)->whereIn('state', ['issued', 'part'])->exists(),
             'proposal' => $main && $e->proposal_id ? $e->proposal()->value('token') : null,
         ];
     }
