@@ -97,7 +97,7 @@ test('an invited client joins and lands on their work', function () {
     Mail::assertQueued(InvitationMail::class, function ($m) use (&$url) {
         $url = $m->url;
 
-        return ! $m->staff && ! str_contains($m->render(), 'two-step');
+        return ! $m->role->isStaff() && ! str_contains($m->render(), 'two-step');
     });
     auth()->logout();
     $this->post($url, ['name' => 'Nomsa Khumalo', 'password' => 'four quiet blue doors', 'password_confirmation' => 'four quiet blue doors'])->assertRedirect('/portal');

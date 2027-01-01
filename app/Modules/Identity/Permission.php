@@ -23,6 +23,8 @@ enum Permission: string
     case EngagementsView = 'engagements.view';
     case EngagementsWork = 'engagements.work';
     case EngagementsManage = 'engagements.manage';
+    case ReferralsView = 'referrals.view';
+    case ReferralsReview = 'referrals.review';
     case LeadsTransfer = 'leads.transfer';
     case MeetingsView = 'meetings.view';
     case MeetingsManage = 'meetings.manage';
@@ -54,6 +56,8 @@ enum Permission: string
             self::EngagementsView => 'See all client work',
             self::EngagementsWork => 'Do the client work assigned to them',
             self::EngagementsManage => 'Change any client work and the work plans',
+            self::ReferralsView => 'See referrals',
+            self::ReferralsReview => 'Decide about referrals and pause links',
             self::LeadsTransfer => 'Import and download contacts',
             self::MeetingsView => 'Take meetings',
             self::MeetingsManage => 'Set everyone’s meeting times',

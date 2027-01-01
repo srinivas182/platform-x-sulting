@@ -43,7 +43,7 @@ return [
         $b('enquiry', 'Raise a concern', 'If something does not feel right, tell us. A senior person will read it.'),
     ]],
     ['refer', 'Share and Earn', 'Share and Earn', 'Know a business that needs help? How our referral programme works.', [
-        $b('hero', 'Know someone who needs this?', 'If a business you introduce becomes a paying client, we may thank you with a share of the fee. Our clients are invited first.', ['button' => 'Ask about it', 'link' => '/contact', 'note' => 'The programme opens once its terms are final.', 'tool' => 'none']),
+        $b('hero', 'Know someone who needs this?', 'If a business you introduce becomes a paying client, we may thank you with a share of the fee. Our clients are invited first.', ['button' => 'Get my sharing page', 'link' => '/refer/join', 'note' => 'Earning opens once the terms are final.', 'tool' => 'none']),
         $b('steps', 'How it will work', '', $i(['You share', 'Send a card or link from your own phone or email.'], ['They decide', 'They use a free check and choose for themselves.'], ['They pay', 'You earn only after a client has paid us.'], ['You are paid', 'We check it, approve it and pay you in cash.'])),
         $b('points', 'What keeps it fair', '', $i(['You never earn for sign-ups', 'Clicks, meetings and introductions do not earn.'], ['One level only', 'Nobody earns from people you bring in.'], ['Their details stay private', 'You see progress, never their results or fees.'], ['Some work is excluded', 'Claims, legal and government work never earn.'])),
     ]],

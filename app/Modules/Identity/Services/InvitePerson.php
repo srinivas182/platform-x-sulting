@@ -7,6 +7,7 @@ use App\Modules\Audit\Audit;
 use App\Modules\Identity\InvitationMail;
 use App\Modules\Identity\Models\Invitation;
 use App\Modules\Identity\Role;
+use App\Modules\Settings\Settings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -26,7 +27,7 @@ final class InvitePerson
                 'token_hash' => hash('sha256', $token), 'invited_by' => $by->id, 'expires_at' => now()->addDays(self::DAYS),
             ]);
             Audit::record('People', 'invited', "Invited {$name} ({$email})", $invitation, ['Roles' => ['from' => null, 'to' => $roles]]);
-            Mail::to($email)->queue((new InvitationMail($name, $by->name, route('invitation.show', $token), Role::from($roles[0])->isStaff()))->afterCommit());
+            Mail::to($email)->queue((new InvitationMail($name, $by->email === 'system@localhost' ? app(Settings::class)->text('brand.name') : $by->name, route('invitation.show', $token), Role::from($roles[0])))->afterCommit());
 
             return $invitation;
         });

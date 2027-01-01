@@ -10,6 +10,7 @@ use App\Modules\Identity\Role;
 use App\Modules\Integrations\Connection;
 use App\Modules\Integrations\Provider;
 use App\Modules\Settings\Settings;
+use App\Modules\Sharing\Models\Card;
 use App\Modules\Website\Models\Page;
 
 /** What still stands between the company and launch, worked out from real records. */
@@ -49,6 +50,10 @@ final class LaunchChecklist
         $hosts = Host::query()->where('active', true)->get();
         $stale = $hosts->first(fn (Host $h): bool => $h->stale());
         $add(Permission::MeetingsManage, 'meetings', $stale ? 'A linked calendar stopped working' : 'Open your meeting times', $stale ? 'Nobody can book that person until the calendar link is fixed.' : 'Visitors can book a call once one person opens their times.', $stale ? 0 : min($hosts->count(), 1), 1, '/hq/meetings', 'Open meetings');
+
+        $cards = Card::query()->count();
+        $good = Card::query()->where('status', 'live')->count();
+        $add(Permission::ContentPublish, 'cards', 'Check and approve your share cards', 'People can share a card only after you approve it.', $good, max($cards, 1), '/hq/share', 'Open the cards');
 
         $pages = Page::query()->with('versions')->get();
         $up = $pages->filter(fn (Page $p): bool => $p->versions->contains(fn ($v): bool => ! $v->live_from->isFuture()))->count();

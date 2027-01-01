@@ -10,12 +10,15 @@ use App\Modules\Checks\Models\CheckResult;
 use App\Modules\Crm\Intake;
 use App\Modules\Crm\LeadScore;
 use App\Modules\Crm\Models\Lead;
+use App\Modules\Crm\Models\Person;
 use App\Modules\Engagements\Delivery;
 use App\Modules\Engagements\Guests;
 use App\Modules\Enquiries\Models\Enquiry;
 use App\Modules\Identity\PersonJoined;
 use App\Modules\Integrations\Connection;
 use App\Modules\Settings\Settings;
+use App\Modules\Sharing\Models\Link;
+use App\Modules\Sharing\Referrals;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -45,7 +48,12 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('forms', fn (Request $r) => [Limit::perMinute(5)->by($r->ip()), Limit::perDay(40)->by($r->ip())]);
 
         // The website, checks and bookings all feed one client record.
-        Enquiry::created(fn (Enquiry $e) => app(Intake::class)->take($e));
+        Enquiry::created(function (Enquiry $e): void {
+            app(Intake::class)->take($e);
+            app(Referrals::class)->contacted($e);
+        });
+        Person::created(fn (Person $p) => Link::forPerson($p));
+        CheckResult::created(fn (CheckResult $r) => app(Referrals::class)->checked($r));
         CheckResult::saved(function (CheckResult $r): void {
             if ($r->enquiry_id !== null && $r->wasChanged(['enquiry_id', 'opens'])) {
                 Lead::query()->whereHas('enquiries', fn ($q) => $q->whereKey($r->enquiry_id))->get()->each(LeadScore::refresh(...));

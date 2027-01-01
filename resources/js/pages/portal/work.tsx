@@ -10,11 +10,11 @@ import { type ReactNode, useState } from 'react';
 
 type Props = {
     work: Work & { main: boolean; story: string | null; askStory: boolean }; team: { name: string; job: string | null }[]; items: Item[]; papers: Paper[]; values: Value[]; messages: Message[]; feedback: { id: number; ask: string }[];
-    invoices: { number: string; token: string; label: string; total: number; balance: number; state: State; due: string | null }[] | null; proposal: string | null; preview: boolean; stages: Record<string, string>; means: Record<string, string>; valueStates: Record<string, string>; tab: string;
+    invoices: { number: string; token: string; label: string; total: number; balance: number; state: State; due: string | null }[] | null; proposal: string | null; mayShare: boolean; preview: boolean; stages: Record<string, string>; means: Record<string, string>; valueStates: Record<string, string>; tab: string;
 };
 const bill: Record<State, string> = { draft: 'Draft', issued: 'To be paid', part: 'Part paid', paid: 'Paid', overdue: 'Overdue', cancelled: 'Cancelled', refunded: 'Refunded' };
 
-export default function ClientWork({ work: w, team, items, papers, values, messages, feedback, invoices, proposal, preview, stages, means, valueStates, tab }: Props) {
+export default function ClientWork({ work: w, team, items, papers, values, messages, feedback, invoices, proposal, mayShare, preview, stages, means, valueStates, tab }: Props) {
     const { me } = useShared();
     const errors = usePage().props.errors as Record<string, string>;
     const base = preview ? `/hq/engagements/${w.id}/client-view` : `/portal/${w.id}`;
@@ -44,6 +44,7 @@ export default function ClientWork({ work: w, team, items, papers, values, messa
                         {w.askStory && <Card title="May we write about this work?" tag="Your choice"><p>A short story about your result would help others. You approve every word first, and you can stay unnamed. Saying no changes nothing between us.</p>{!off && <div className="mt-4 flex flex-wrap gap-3"><Button small kind="line" onClick={() => router.post(`/portal/${w.id}/story`, { yes: true }, { preserveScroll: true })}>Yes, show me a draft</Button><Button small kind="line" onClick={() => router.post(`/portal/${w.id}/story`, { yes: false }, { preserveScroll: true })}>No, thank you</Button></div>}</Card>}
                     </ul></section>}
                     {waiting === 0 && !w.closed && <p className="flex items-center gap-3 rounded-box bg-green-wash p-4 text-green"><Check aria-hidden />Nothing is waiting for you. We will email you when something is.</p>}
+                    {mayShare && !owing.length && <section className="panel p-5 sm:p-6"><h2 className="text-lg">Know someone we could help too?</h2><p className="mt-1 mb-3">Send them a free check. They decide for themselves.</p><ButtonLink small kind="line" href="/portal/share">Choose a card</ButtonLink></section>}
                     {values.length > 0 && <section><h2 className="mb-3 text-xl">Value so far</h2><ValueSums values={values} /></section>}
                 </div>
                 <aside className="space-y-6">{team.length > 0 && <section className="panel p-5"><h2 className="text-lg">Your team</h2><ul className="mt-3 space-y-3">{team.map((t) => <li key={t.name}><b>{t.name}</b>{t.job && <span className="block text-sm text-muted">{t.job}</span>}</li>)}</ul></section>}{papers.length > 0 && <section className="panel p-5"><h2 className="text-lg">Newest documents</h2><ul className="mt-3 space-y-2.5">{papers.slice(0, 3).map((p) => <li key={p.id}>{off ? p.title : <Link className="link" href={`${base}?tab=papers`}>{p.title}</Link>}<span className="block text-sm text-muted">{day(p.when)}</span></li>)}</ul></section>}{!preview && me && !me.twoStep && <section className="panel p-5"><h2 className="text-lg">Protect your numbers</h2><p className="mt-1 mb-3">Add a code from your phone when you sign in.</p><Link className="link" href="/two-step">Turn on two-step sign-in</Link></section>}</aside>

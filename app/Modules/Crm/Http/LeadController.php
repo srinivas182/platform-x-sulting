@@ -16,10 +16,12 @@ use App\Modules\Crm\Models\Lead;
 use App\Modules\Crm\Models\Person;
 use App\Modules\Crm\Timeline;
 use App\Modules\Identity\Permission;
+use App\Modules\Sharing\Models\Referral;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -57,7 +59,7 @@ class LeadController
         $p = $lead->person;
 
         return Inertia::render('hq/lead', [
-            'lead' => [...$this->card($lead), 'serviceId' => $lead->service_id, 'ownerId' => $lead->owner_id, 'why' => $lead->score_why, 'source' => $lead->source, 'lostReason' => $lead->lost_reason, 'created' => $lead->created_at->toIso8601String(), 'call' => $call ? ['when' => $call->starts_at->toIso8601String(), 'mode' => $call->mode] : null],
+            'lead' => [...$this->card($lead), 'serviceId' => $lead->service_id, 'ownerId' => $lead->owner_id, 'why' => $lead->score_why, 'source' => Arr::except($lead->source, ['ref', 'card', 'via', 'ref_at']), 'referral' => ($r = Referral::query()->with(['link.person', 'link.user', 'card'])->where('lead_id', $lead->id)->first()) ? ['by' => $r->link->owner(), 'card' => $r->card?->name, 'review' => $r->review] : null, 'lostReason' => $lead->lost_reason, 'created' => $lead->created_at->toIso8601String(), 'call' => $call ? ['when' => $call->starts_at->toIso8601String(), 'mode' => $call->mode] : null],
             'tasks' => $lead->activities()->where('kind', 'task')->whereNull('done_at')->orderBy('due_on')->orderBy('id')->get()->map(fn (Activity $a): array => ['id' => $a->id, 'body' => $a->body, 'due' => $a->due_on?->format('Y-m-d')]),
             'person' => ['id' => $p->id, 'name' => $p->name, 'email' => $p->email, 'phone' => $p->phone, 'job' => $p->job, 'mayMarket' => $p->may_market],
             'company' => $lead->company ? ['id' => $lead->company->id, 'name' => $lead->company->name, 'size' => $lead->company->size ? Company::SIZES[$lead->company->size] : null, 'sector' => $lead->company->sector?->name, 'public' => $lead->company->is_public_sector] : null,

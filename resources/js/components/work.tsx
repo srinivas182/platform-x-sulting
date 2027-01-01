@@ -23,8 +23,8 @@ export function Stages({ stages, now, dark }: { stages: Record<string, string>; 
     );
 }
 
-export function Tabs({ base, now, tabs }: { base: string; now: string; tabs: [string, string, number?][] }) {
-    return <nav aria-label="Parts of this work" className="mb-6 -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0"><ul className="flex gap-1 border-b border-line">{tabs.map(([k, l, n]) => <li key={k}><Link href={k === 'now' ? base : `${base}?tab=${k}`} preserveScroll preserveState aria-current={now === k ? 'page' : undefined} className={cx('flex min-h-12 items-center gap-2 border-b-[3px] px-3.5 font-semibold whitespace-nowrap', now === k ? 'border-navy text-navy' : 'border-transparent text-muted hover:text-navy')}>{l}{!!n && <span className="min-w-6 rounded-full bg-gold px-1.5 text-center text-sm text-navy">{n}<span className="sr-only"> waiting</span></span>}</Link></li>)}</ul></nav>;
+export function Tabs({ base, now, tabs, label = 'Parts of this work', first = 'now' }: { label?: string; first?: string; base: string; now: string; tabs: [string, string, number?][] }) {
+    return <nav aria-label={label} className="mb-6 -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0"><ul className="flex gap-1 border-b border-line">{tabs.map(([k, l, n]) => <li key={k}><Link href={k === first ? base : `${base}?tab=${k}`} preserveScroll preserveState aria-current={now === k ? 'page' : undefined} className={cx('flex min-h-12 items-center gap-2 border-b-[3px] px-3.5 font-semibold whitespace-nowrap', now === k ? 'border-navy text-navy' : 'border-transparent text-muted hover:text-navy')}>{l}{!!n && <span className="min-w-6 rounded-full bg-gold px-1.5 text-center text-sm text-navy">{n}<span className="sr-only"> waiting</span></span>}</Link></li>)}</ul></nav>;
 }
 
 /** Found, approved and realised. Yearly and one-time amounts are never added together. */
