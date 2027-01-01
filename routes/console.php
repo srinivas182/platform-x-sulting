@@ -3,6 +3,9 @@
 use App\Models\User;
 use App\Modules\Catalogue\Models\Sector;
 use App\Modules\Catalogue\Models\Service;
+use App\Modules\Checks\Definition;
+use App\Modules\Checks\Models\Check;
+use App\Modules\Checks\Models\CheckResult;
 use App\Modules\Identity\Models\Invitation;
 use App\Modules\Identity\Role;
 use App\Modules\Identity\Services\InvitePerson;
@@ -11,6 +14,7 @@ use App\Modules\Settings\Settings;
 use App\Modules\Website\Blocks;
 use App\Modules\Website\Models\Page;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Str;
 
 /** Loads unapproved sample terms from a private JSON file: {"affiliate.rate": 10}. Money is in rand. */
@@ -49,6 +53,10 @@ Artisan::command('site:install', function (): int {
     foreach (require database_path('content/sectors.php') as $n => $row) {
         Sector::query()->firstOrCreate(['slug' => $row['slug']], [...$row, 'position' => $n + 1, 'is_public' => empty($row['content']['hidden'])]);
     }
+    foreach (require database_path('content/checks.php') as $code => $definition) {
+        $service = Service::query()->where('code', $code)->firstOrFail();
+        Check::query()->firstOrCreate(['service_id' => $service->id], ['slug' => Str::slug($service->check_name), 'name' => $service->check_name, 'definition' => Definition::clean($definition)]);
+    }
     foreach (require database_path('content/pages.php') as [$slug, $name, $title, $description, $blocks]) {
         Page::query()->firstOrCreate(['slug' => $slug], ['name' => $name, 'title' => $title, 'description' => $description, 'blocks' => Blocks::clean($blocks)]);
     }
@@ -56,3 +64,6 @@ Artisan::command('site:install', function (): int {
 
     return 0;
 })->purpose('Load the starting services, sectors and draft pages');
+
+/** Deletes check answers nobody claimed. */
+Schedule::command('model:prune', ['--model' => [CheckResult::class]])->daily();

@@ -9,9 +9,10 @@ $go = ['button' => 'Talk to us', 'link' => '/contact'];
 
 return [
     ['home', 'Home', 'Where is your profit leaking?', 'We help South African business owners protect profit, fix projects, cut costs and get ready for funding.', [
-        $b('hero', 'Where is your profit leaking?', 'Most owners look at sales first. Price is often the faster answer. Move the sliders and see what 1% would do for you.', ['button' => 'Talk to us', 'link' => '/contact', 'note' => 'No sign-up. Your numbers stay on this page.', 'tool' => 'margin']),
+        $b('hero', 'Where is your profit leaking?', 'Most owners look at sales first. Price is often the faster answer. Move the sliders and see what 1% would do for you.', ['button' => 'Take a free check', 'link' => '/checks', 'note' => 'No sign-up. Your numbers stay on this page.', 'tool' => 'margin']),
         $b('problems', 'Pick the problem that sounds like yours', 'You do not need to know which service you need.'),
-        $b('sample', 'You leave with an answer, even if you never call us', 'Our free checks are on their way. Each one will show your result before it asks for your details.', $i(['A score across price, risk, value, cost and scale'], ['The one gap to look at first'], ['A possible rand value, with the assumptions shown'])),
+        $b('checks', 'A few minutes now could save you months', 'Answer a few questions and see your score straight away.'),
+        $b('sample', 'You leave with an answer, even if you never call us', 'Every check shows your result before it asks for your details.', $i(['A score across price, risk, value, cost and scale'], ['The one gap to look at first'], ['A possible rand value, with the assumptions shown'])),
         $b('steps', 'One team, from first question to proven result', 'Senior people stay on your work, and you confirm the value before we count it.', $i(['Diagnose', 'Find the real cause, using your numbers.'], ['Disrupt', 'Question old habits and compare options.'], ['Design', 'Agree the plan, cost and measures.'], ['Deploy', 'Make the change with your team.'], ['Drive', 'Track the rand value until it holds.'])),
         $b('sectors', 'Good ideas travel between industries', 'We borrow what works in one sector and fit it to yours.'),
         $b('library', 'Worth your time'),

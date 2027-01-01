@@ -52,9 +52,9 @@ class EnquiryController
         $status = $request->string('status')->value();
 
         return Inertia::render('hq/enquiries', [
-            'enquiries' => Enquiry::query()->with(['service', 'sector'])->when(isset(Enquiry::STATUSES[$status]), fn ($q) => $q->where('status', $status))->latest()->latest('id')->paginate(30)->withQueryString()->through(fn (Enquiry $e): array => [
+            'enquiries' => Enquiry::query()->with(['service', 'sector', 'result'])->when(isset(Enquiry::STATUSES[$status]), fn ($q) => $q->where('status', $status))->latest()->latest('id')->paginate(30)->withQueryString()->through(fn (Enquiry $e): array => [
                 'id' => $e->id, 'reference' => $e->reference, 'name' => $e->name, 'email' => $e->email, 'phone' => $e->phone, 'company' => $e->company, 'message' => $e->message, 'service' => $e->service?->name, 'sector' => $e->sector?->name,
-                'source' => $e->source, 'mayMarket' => $e->may_market, 'status' => $e->status, 'when' => $e->created_at->toIso8601String(), 'replied' => $e->first_reply_at?->toIso8601String(),
+                'result' => $e->result ? ['href' => "/results/{$e->result->token}", 'score' => $e->result->result['score']] : null, 'source' => $e->source, 'mayMarket' => $e->may_market, 'status' => $e->status, 'when' => $e->created_at->toIso8601String(), 'replied' => $e->first_reply_at?->toIso8601String(),
             ]),
             'counts' => Enquiry::query()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status'),
             'statuses' => Enquiry::STATUSES, 'status' => $status,

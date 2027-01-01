@@ -42,7 +42,7 @@ class SiteController
         $s = $this->site->services()->firstWhere('slug', $slug) ?? abort(404);
 
         return Inertia::render('site/service', [
-            'service' => [...$this->site->card($s), 'content' => $s->content, 'duration' => $s->price_approved_at ? $s->duration : null, 'lead' => $s->lead_name, 'check' => $s->check_name,
+            'service' => [...$this->site->card($s), 'content' => $s->content, 'duration' => $s->price_approved_at ? $s->duration : null, 'lead' => $s->lead_name, 'check' => $s->check_name, 'checkHref' => collect($this->site->checks())->firstWhere('service', $s->id)['href'] ?? null,
                 'partner' => $s->partner && $s->partner->may_name ? $s->partner->name : null],
             'related' => $this->site->services()->where('problem', $s->problem)->where('id', '!=', $s->id)->map($this->site->card(...))->values(),
             'choices' => $this->site->forBlocks()['choices'],
@@ -93,10 +93,11 @@ class SiteController
 
     public function sitemap(): HttpResponse
     {
-        $paths = ['/services', '/sectors', '/insights', '/contact'];
+        $paths = ['/checks', '/services', '/sectors', '/insights', '/contact'];
         foreach (Page::query()->whereHas('versions', fn ($q) => $q->where('live_from', '<=', now()))->get() as $p) {
             $paths[] = $p->path();
         }
+        array_push($paths, ...array_column($this->site->checks(), 'href'));
         array_push($paths, ...Service::query()->live()->pluck('slug')->map(fn (string $s): string => "/services/{$s}")->all());
         array_push($paths, ...Sector::query()->where('is_public', true)->pluck('slug')->map(fn (string $s): string => "/sectors/{$s}")->all());
         array_push($paths, ...Article::query()->live()->pluck('slug')->map(fn (string $s): string => "/insights/{$s}")->all());
@@ -107,7 +108,7 @@ class SiteController
 
     public function robots(): HttpResponse
     {
-        $body = app()->isProduction() ? "User-agent: *\nDisallow: /hq\nDisallow: /login\nSitemap: ".url('/sitemap.xml')."\n" : "User-agent: *\nDisallow: /\n";
+        $body = app()->isProduction() ? "User-agent: *\nDisallow: /hq\nDisallow: /login\nDisallow: /results\nSitemap: ".url('/sitemap.xml')."\n" : "User-agent: *\nDisallow: /\n";
 
         return response($body)->header('Content-Type', 'text/plain');
     }

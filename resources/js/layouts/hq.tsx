@@ -1,7 +1,7 @@
 import { cx, Logo, Notice } from '@/components/ui';
 import { useShared } from '@/lib/shared';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { BookOpen, CircleUser, History, Inbox, Layers, LogOut, Menu, PanelsTopLeft, Plug, Search, Settings, Sun, Users, X } from 'lucide-react';
+import { BookOpen, CircleUser, Gauge, History, Inbox, Layers, LogOut, Menu, PanelsTopLeft, Plug, Search, Settings, Sun, Users, X } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
 type Item = { label: string; href: string; icon: typeof Sun; needs: string[]; words: string };
@@ -13,6 +13,7 @@ export const nav: { group: string; items: Item[] }[] = [
     { group: 'Website', items: [
         { label: 'Pages', href: '/hq/website', icon: PanelsTopLeft, needs: ['content.view'], words: 'website home about edit publish cms' },
         { label: 'Library', href: '/hq/library', icon: BookOpen, needs: ['content.view'], words: 'articles research insights case study guide' },
+        { label: 'Free checks', href: '/hq/checks', icon: Gauge, needs: ['catalogue.view'], words: 'score scoring questions quiz diagnostic prvcs' },
         { label: 'Services and partners', href: '/hq/services', icon: Layers, needs: ['catalogue.view'], words: 'price lead live partner' },
     ] },
     { group: 'Control', items: [

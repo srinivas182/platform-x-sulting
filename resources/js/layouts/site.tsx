@@ -6,8 +6,8 @@ import { Menu, X } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 
 /** These always exist. Every other link shows only once its page is published. */
-const fixed = ['/services', '/sectors', '/insights', '/contact'];
-const all = [['/services', 'Services'], ['/sectors', 'Sectors'], ['/how-we-work', 'How we work'], ['/insights', 'Insights'], ['/about', 'About']];
+const fixed = ['/checks', '/services', '/sectors', '/insights', '/contact'];
+const all = [['/checks', 'Free checks'], ['/services', 'Services'], ['/sectors', 'Sectors'], ['/how-we-work', 'How we work'], ['/insights', 'Insights'], ['/about', 'About']];
 
 export default function SiteLayout({ children, bare }: { children: ReactNode; bare?: boolean }) {
     const { brand, me } = useShared();
@@ -42,7 +42,7 @@ export default function SiteLayout({ children, bare }: { children: ReactNode; ba
                 <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
                     <div className="grid gap-10 md:grid-cols-[1.5fr_1fr_1fr]">
                         <div><Logo className="h-11" /><p className="mt-5 text-lg text-white"><Slogan /></p><p className="mt-4"><a href={`mailto:${brand.email}`} className="underline underline-offset-3 hover:text-white">{brand.email}</a></p></div>
-                        {[[['/services', 'Services'], ['/sectors', 'Sectors'], ['/insights', 'Insights'], ['/how-we-work', 'How we work']], [['/about', 'About us'], ['/partners', 'Partners and alliances'], ['/governance', 'Governance and independence'], ['/refer', 'Share and Earn']]].map((col, n) => <nav key={n} aria-label={n ? 'Company' : 'Help'} className={col.some(ready) ? '' : 'hidden'}><ul>{col.filter(ready).map(([h, l]) => <li key={h}><Link href={h} className="inline-flex min-h-10 items-center hover:text-white hover:underline">{l}</Link></li>)}</ul></nav>)}
+                        {[[['/checks', 'Free checks'], ['/services', 'Services'], ['/sectors', 'Sectors'], ['/insights', 'Insights'], ['/how-we-work', 'How we work']], [['/about', 'About us'], ['/partners', 'Partners and alliances'], ['/governance', 'Governance and independence'], ['/refer', 'Share and Earn']]].map((col, n) => <nav key={n} aria-label={n ? 'Company' : 'Help'} className={col.some(ready) ? '' : 'hidden'}><ul>{col.filter(ready).map(([h, l]) => <li key={h}><Link href={h} className="inline-flex min-h-10 items-center hover:text-white hover:underline">{l}</Link></li>)}</ul></nav>)}
                     </div>
                     <div className="mt-10 flex flex-wrap gap-x-7 gap-y-1 border-t border-navy-3 pt-6 text-sm"><span>© {new Date().getFullYear()} {brand.name}</span>{[['/privacy', 'Privacy'], ['/terms', 'Terms']].filter(ready).map(([h, l]) => <Link key={h} href={h} className="hover:text-white">{l}</Link>)}<span className="md:ml-auto">No tracking cookies on this website</span></div>
                 </div>

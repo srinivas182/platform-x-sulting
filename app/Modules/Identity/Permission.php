@@ -11,6 +11,8 @@ enum Permission: string
     case ContentPublish = 'content.publish';
     case CatalogueView = 'catalogue.view';
     case CatalogueEdit = 'catalogue.edit';
+    case ChecksEdit = 'checks.edit';
+    case ChecksApprove = 'checks.approve';
     case LeadsView = 'leads.view';
     case LeadsEdit = 'leads.edit';
     case PeopleManage = 'people.manage';
@@ -29,6 +31,8 @@ enum Permission: string
             self::ContentPublish => 'Approve and publish',
             self::CatalogueView => 'See services and sectors',
             self::CatalogueEdit => 'Change services, prices and leads',
+            self::ChecksEdit => 'Write free checks',
+            self::ChecksApprove => 'Approve scoring',
             self::LeadsView => 'See enquiries',
             self::LeadsEdit => 'Work on enquiries',
             self::PeopleManage => 'Invite people and change access',

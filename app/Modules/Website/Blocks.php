@@ -22,6 +22,7 @@ final class Blocks
             'hero' => ['label' => 'Opening', 'about' => 'The first thing people see. Ask one question.', 'fields' => [$title, $text, ...$button, $f('note', 'Small print under the button', max: 160), [...$f('tool', 'Beside the text', 'choice'), 'options' => ['margin' => 'Profit calculator', 'none' => 'Nothing']]]],
             'problems' => ['label' => 'Five problems', 'about' => 'Links every service by problem. Fills itself from Services.', 'fields' => [$title, $text]],
             'sample' => ['label' => 'Sample result', 'about' => 'Shows what a free check gives back.', 'fields' => [$title, $text], 'items' => ['label' => 'Point', 'max' => 6]],
+            'checks' => ['label' => 'Free checks', 'about' => 'Every live check. Fills itself.', 'fields' => [$title, $text]],
             'steps' => ['label' => 'Steps', 'about' => 'Use only for things that happen in order.', 'fields' => [$title, $text], 'items' => ['label' => 'Step', 'max' => 6]],
             'points' => ['label' => 'Points', 'about' => 'Two to eight short points.', 'fields' => [$title, $text], 'items' => ['label' => 'Point', 'max' => 8]],
             'words' => ['label' => 'Text', 'about' => 'A heading and paragraphs. Leave an empty line between paragraphs.', 'fields' => [$title, $f('text', 'Text', 'text', 6000, true)]],

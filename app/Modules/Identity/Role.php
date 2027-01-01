@@ -58,7 +58,7 @@ enum Role: string
             self::Marketing => [Permission::HqAccess, Permission::ContentView, Permission::ContentEdit, Permission::CatalogueView, Permission::LeadsView],
             self::Sales => [Permission::HqAccess, Permission::ContentView, Permission::CatalogueView, Permission::LeadsView, Permission::LeadsEdit],
             self::Finance => [Permission::HqAccess, Permission::CatalogueView, Permission::SettingsView, Permission::HistoryMoney],
-            self::Consultant => [Permission::HqAccess, Permission::CatalogueView],
+            self::Consultant => [Permission::HqAccess, Permission::CatalogueView, Permission::ChecksEdit, Permission::ChecksApprove],
             self::Partner, self::Agent, self::Affiliate, self::Client => [],
         };
     }
