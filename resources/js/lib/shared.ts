@@ -1,7 +1,7 @@
 import { usePage } from '@inertiajs/react';
 
 export type Brand = { name: string; slogan: string; email: string; onDark: string; onLight: string };
-export type Me = { id: number; name: string; email: string; can: string[]; twoStep: boolean };
+export type Me = { id: number; name: string; email: string; can: string[]; twoStep: boolean; home: string };
 type Shared = { brand: Brand; me: Me | null; flash: { success?: string; error?: string; at: number }; status?: string };
 
 export function useShared(): Shared {

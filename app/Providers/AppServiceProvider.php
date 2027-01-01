@@ -2,12 +2,18 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use App\Modules\Billing\Events\ProposalAccepted;
+use App\Modules\Billing\Models\Proposal;
 use App\Modules\Booking\Models\Booking;
 use App\Modules\Checks\Models\CheckResult;
 use App\Modules\Crm\Intake;
 use App\Modules\Crm\LeadScore;
 use App\Modules\Crm\Models\Lead;
+use App\Modules\Engagements\Delivery;
+use App\Modules\Engagements\Guests;
 use App\Modules\Enquiries\Models\Enquiry;
+use App\Modules\Identity\PersonJoined;
 use App\Modules\Integrations\Connection;
 use App\Modules\Settings\Settings;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -50,6 +56,9 @@ class AppServiceProvider extends ServiceProvider
                 app(Intake::class)->booked($b);
             }
         });
+
+        Event::listen(ProposalAccepted::class, fn (ProposalAccepted $e) => app(Delivery::class)->open(Proposal::query()->findOrFail($e->proposal)));
+        Event::listen(PersonJoined::class, fn (PersonJoined $e) => app(Guests::class)->joined(User::query()->findOrFail($e->user)));
 
         // Mail uses the server connected in HQ, so nobody edits files to set it up.
         Event::listen(JobProcessing::class, function (): void {

@@ -16,7 +16,9 @@ use App\Modules\Billing\StaffNotice;
 use App\Modules\Billing\Sums;
 use App\Modules\Crm\Models\Activity;
 use App\Modules\Crm\Models\Lead;
+use App\Modules\Engagements\Models\Engagement;
 use App\Modules\Identity\Permission;
+use App\Modules\Identity\Role;
 use App\Modules\Settings\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,13 +35,25 @@ class ProposalController
 {
     public function __construct(private Limits $limits, private Invoicing $invoicing, private Settings $settings) {}
 
+    /** Someone who only helps to write sees the proposals they were asked about. */
+    private function mine(Request $request, ?Proposal $p = null): bool
+    {
+        $u = $request->user();
+        $helps = ! $u instanceof User || ! $u->allows(Permission::BillingView);
+        abort_if($p && $helps && $p->drafter_id !== $u?->getKey(), 404);
+
+        return $helps;
+    }
+
     public function index(Request $request): Response
     {
+        $helps = $this->mine($request);
+        $own = fn ($q) => $q->when($helps, fn ($x) => $x->where('drafter_id', $request->user()?->getKey()));
         $status = $request->string('status')->value();
-        $all = Proposal::query()->selectRaw('status, count(*) as n, sum(subtotal_cents - discount_cents) as v')->groupBy('status')->get()->keyBy('status');
+        $all = Proposal::query()->tap($own)->selectRaw('status, count(*) as n, sum(subtotal_cents - discount_cents) as v')->groupBy('status')->get()->keyBy('status');
 
         return Inertia::render('hq/proposals', [
-            'proposals' => Proposal::query()->with(['lead.person', 'lead.company', 'author'])->when(isset(Proposal::STATUSES[$status]), fn ($q) => $q->where('status', $status))->latest('updated_at')->paginate(30)->withQueryString()->through($this->row(...)),
+            'proposals' => Proposal::query()->tap($own)->with(['lead.person', 'lead.company', 'author'])->when(isset(Proposal::STATUSES[$status]), fn ($q) => $q->where('status', $status))->latest('updated_at')->paginate(30)->withQueryString()->through($this->row(...)),
             'counts' => $all->map(fn ($r): int => (int) $r->getAttribute('n')), 'open' => ((int) ($all->get('sent')?->getAttribute('v') ?? 0)) / 100, 'statuses' => Proposal::STATUSES, 'status' => $status,
         ]);
     }
@@ -60,8 +74,9 @@ class ProposalController
         return to_route('hq.proposals.show', $p);
     }
 
-    public function show(Proposal $proposal): Response
+    public function show(Request $request, Proposal $proposal): Response
     {
+        $helps = $this->mine($request, $proposal);
         $p = $proposal->load(['lead.person', 'lead.company', 'lead.service', 'author', 'approver', 'template.service', 'comments', 'invoices']);
 
         return Inertia::render('hq/proposal', [
@@ -70,13 +85,29 @@ class ProposalController
                 'why' => $this->limits->why($p), 'cleared' => $this->limits->cleared($p), 'approver' => $p->approved_hash === $p->fingerprint() ? $p->approver?->name : null, 'note' => $p->review_note,
                 'signature' => $p->signature ? [...collect($p->signature)->only(['name', 'role', 'at'])->all(), 'hash' => $p->signed_hash] : null, 'declined' => $p->declined_reason, 'public' => (bool) $p->lead->company?->is_public_sector],
             'comments' => $p->comments->map(fn (ProposalComment $c): array => ['id' => $c->id, 'mine' => ! $c->from_client, 'name' => $c->name, 'body' => $c->body, 'when' => $c->created_at->toIso8601String()]),
-            'invoices' => $p->invoices->map(fn (Invoice $i): array => ['id' => $i->id, 'number' => $i->number, 'label' => $i->label, 'total' => $i->total_cents / 100, 'state' => $i->shown(), 'on' => $i->send_on?->format('Y-m-d')]),
+            'drafter' => $p->drafter_id, 'helpers' => $helps ? [] : User::query()->whereNull('suspended_at')->whereJsonContains('roles', Role::Consultant->value)->orderBy('name')->get(['id', 'name']),
+            'work' => $helps ? null : Engagement::query()->where('proposal_id', $p->id)->value('id'),
+            'invoices' => $helps ? [] : $p->invoices->map(fn (Invoice $i): array => ['id' => $i->id, 'number' => $i->number, 'label' => $i->label, 'total' => $i->total_cents / 100, 'state' => $i->shown(), 'on' => $i->send_on?->format('Y-m-d')]),
             'states' => Invoice::STATES, 'missing' => $this->invoicing->missing(), 'hasEmail' => $p->lead->person->email !== null,
         ]);
     }
 
+    public function helper(Request $request, Proposal $proposal): RedirectResponse
+    {
+        $d = $request->validate(['drafter_id' => 'nullable|integer']);
+        $u = empty($d['drafter_id']) ? null : User::query()->whereNull('suspended_at')->whereJsonContains('roles', Role::Consultant->value)->whereKey((int) $d['drafter_id'])->firstOrFail();
+        $proposal->update(['drafter_id' => $u?->id]);
+        if ($u) {
+            rescue(fn () => Mail::to($u->email)->queue(new StaffNotice("Please help with {$proposal->reference}", "/hq/proposals/{$proposal->id}")));
+        }
+        Audit::record('Proposals', 'asked for help', $u ? "Asked {$u->name} to help with {$proposal->reference}" : "Nobody helps with {$proposal->reference} now", $proposal);
+
+        return back()->with('success', $u ? "{$u->name} can write on this proposal now." : 'Saved.');
+    }
+
     public function save(Request $request, Proposal $proposal): RedirectResponse
     {
+        $this->mine($request, $proposal);
         $this->open($proposal);
         $list = 'array|max:30';
         $d = $request->validate([
@@ -177,8 +208,10 @@ class ProposalController
         return back()->with('success', 'Your answer is sent.');
     }
 
-    public function pdf(Papers $papers, Proposal $proposal): HttpResponse
+    public function pdf(Request $request, Papers $papers, Proposal $proposal): HttpResponse
     {
+        $this->mine($request, $proposal);
+
         return self::file($proposal, $papers);
     }
 

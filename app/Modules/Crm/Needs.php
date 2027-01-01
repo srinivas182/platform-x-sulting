@@ -7,16 +7,20 @@ use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\Proposal;
 use App\Modules\Crm\Models\Lead;
+use App\Modules\Engagements\Access;
+use App\Modules\Engagements\Models\Engagement;
 use App\Modules\Identity\Permission;
 use Illuminate\Database\Eloquent\Builder;
 
 /** What a salesperson should do today, most urgent first. */
 final class Needs
 {
+    public function __construct(private Access $access) {}
+
     /** @return list<array{id: string, href: string, name: string, why: string, tone: string}> */
     public function for(User $u, int $limit = 8): array
     {
-        $money = $this->money($u);
+        $money = [...$this->money($u), ...$this->work($u)];
         if (! $u->allows(Permission::LeadsEdit)) {
             return array_slice($money, 0, $limit);
         }
@@ -54,6 +58,43 @@ final class Needs
             $late = Invoice::query()->whereIn('state', ['issued', 'part'])->where('due_on', '<', now('Africa/Johannesburg')->toDateString())->count();
             if ($late > 0) {
                 $out[] = ['id' => 'late', 'href' => '/hq/invoices?show=overdue', 'name' => $late === 1 ? 'One invoice is overdue' : "{$late} invoices are overdue", 'why' => 'Send a reminder or phone the client.', 'tone' => 'bad'];
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return list<array{id: string, href: string, name: string, why: string, tone: string}> */
+    private function work(User $u): array
+    {
+        $out = [];
+        if (! $u->allows(Permission::EngagementsWork)) {
+            return $out;
+        }
+        $add = function (Engagement $e, string $why, string $tone, string $tab) use (&$out): void {
+            $out[] = ['id' => "w{$e->id}{$tab}", 'href' => "/hq/engagements/{$e->id}?tab={$tab}", 'name' => "{$e->title} for {$e->client()}", 'why' => $why, 'tone' => $tone];
+        };
+        $today = now('Africa/Johannesburg')->toDateString();
+        $mine = $this->access->list($u)->whereNull('closed_at')->where(fn ($q) => $q->whereHas('members', fn ($m) => $m->where('side', 'team')->where('user_id', $u->id)->whereNull('ended_at'))->when($u->allows(Permission::EngagementsManage), fn ($x) => $x->orWhereNull('owner_id')))->with(['lead.person', 'lead.company', 'papers', 'items.member', 'messages', 'feedback'])->limit(40)->get();
+        foreach ($mine as $e) {
+            if ($e->owner_id === null) {
+                $add($e, 'New work. Choose who leads it.', 'warn', 'now');
+            }
+            if ($e->feedback->contains(fn ($f): bool => $f->score !== null && $f->score <= 2 && $f->answered_at?->gt(now()->subDays(3)))) {
+                $add($e, 'The client is not happy. Phone them today.', 'bad', 'people');
+            }
+            if ($e->papers->contains(fn ($p): bool => $p->status === 'review' && $p->author_id !== $u->id)) {
+                $add($e, 'A finding waits for your review.', 'warn', 'papers');
+            }
+            foreach ($e->messages->groupBy(fn ($m): int => $m->member_id ?? 0) as $thread) {
+                if ($e->owner_id === $u->id && ! $thread->sortBy('id')->last()?->from_team) {
+                    $add($e, 'A message waits for your answer.', 'warn', 'messages');
+                    break;
+                }
+            }
+            $late = $e->items->first(fn ($i): bool => $i->status === 'open' && $i->member?->user_id === $u->id && $i->due_on !== null && $i->due_on->format('Y-m-d') < $today);
+            if ($late) {
+                $add($e, "Late: {$late->title}", 'warn', 'plan');
             }
         }
 

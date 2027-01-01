@@ -2,7 +2,9 @@
 
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
+use App\Models\User;
 use App\Modules\Identity\Http\Allow;
+use App\Modules\Identity\Http\EnsureGuest;
 use App\Modules\Identity\Http\EnsureStaff;
 use App\Modules\Settings\Settings;
 use Illuminate\Foundation\Application;
@@ -20,11 +22,11 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [SecurityHeaders::class, HandleInertiaRequests::class]);
-        $middleware->alias(['staff' => EnsureStaff::class, 'allow' => Allow::class]);
+        $middleware->alias(['staff' => EnsureStaff::class, 'guest.portal' => EnsureGuest::class, 'allow' => Allow::class]);
         // Paystack signs its notices, so they need no form token.
         $middleware->preventRequestForgery(except: ['webhooks/paystack']);
         $middleware->redirectGuestsTo('/login');
-        $middleware->redirectUsersTo('/hq');
+        $middleware->redirectUsersTo(fn (Request $r): string => $r->user() instanceof User ? $r->user()->home() : '/hq');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -18,7 +18,7 @@ export default function TwoStepSetup({ qr, secret, codes }: { qr?: string; secre
                     <a className="btn btn-line btn-sm" download="recovery-codes.txt" href={`data:text/plain;charset=utf-8,${encodeURIComponent(text)}`}>Download</a>
                 </div>
                 <div className="my-4"><Tick checked={saved} onChange={(e) => setSaved(e.target.checked)}>I have saved these codes somewhere safe</Tick></div>
-                {saved ? <ButtonLink href="/hq" className="w-full">Open my workspace</ButtonLink> : <Button disabled className="w-full">Open my workspace</Button>}
+                {saved ? <ButtonLink href="/home" className="w-full">Open my workspace</ButtonLink> : <Button disabled className="w-full">Open my workspace</Button>}
             </AuthLayout>
         );
     }

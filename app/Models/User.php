@@ -54,6 +54,12 @@ class User extends Authenticatable
         return array_values(array_filter(array_map(Role::tryFrom(...), $this->roles)));
     }
 
+    /** Where this person starts after signing in. */
+    public function home(): string
+    {
+        return $this->allows(Permission::HqAccess) ? '/hq' : '/portal';
+    }
+
     public function hasRole(Role $role): bool
     {
         return in_array($role->value, $this->roles, true);

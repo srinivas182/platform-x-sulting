@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use App\Modules\Audit\HistoryController;
 use App\Modules\Billing\Http\ClientBillingController;
 use App\Modules\Billing\Http\InvoiceController;
@@ -12,6 +13,8 @@ use App\Modules\Checks\Http\CheckController;
 use App\Modules\Crm\Http\ClientController;
 use App\Modules\Crm\Http\LeadController;
 use App\Modules\Crm\Http\TransferController;
+use App\Modules\Engagements\Http\PortalController;
+use App\Modules\Engagements\Http\WorkController;
 use App\Modules\Enquiries\Http\EnquiryController;
 use App\Modules\Enquiries\Http\RememberSource;
 use App\Modules\Hq\TodayController;
@@ -23,6 +26,7 @@ use App\Modules\Settings\Http\SettingsController;
 use App\Modules\Website\Http\LibraryController;
 use App\Modules\Website\Http\PageController;
 use App\Modules\Website\Http\SiteController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -71,10 +75,28 @@ Route::middleware(['guest', 'throttle:20,1'])->group(function (): void {
     Route::post('invitation/{token}', [InvitationController::class, 'accept'])->name('invitation.accept');
 });
 
+Route::get('home', fn (Request $r) => redirect($r->user() instanceof User ? $r->user()->home() : '/'))->middleware('auth')->name('start');
+
 Route::middleware(['auth', 'password.confirm'])->group(function (): void {
     Route::get('two-step', [TwoStepController::class, 'show'])->name('two-step.setup');
     Route::post('two-step', [TwoStepController::class, 'confirm'])->middleware('throttle:6,1')->name('two-step.confirm');
     Route::post('two-step/codes', [TwoStepController::class, 'newCodes'])->name('two-step.codes');
+});
+
+Route::middleware(['auth', 'guest.portal'])->prefix('portal')->name('portal.')->group(function (): void {
+    Route::get('/', [PortalController::class, 'index'])->name('home');
+    Route::get('account', fn () => Inertia::render('portal/account'))->name('account');
+    Route::get('{engagement}', [PortalController::class, 'show'])->whereNumber('engagement')->name('show');
+    Route::get('{engagement}/papers/{paper}', [PortalController::class, 'file'])->name('file');
+    Route::get('{engagement}/values/{value}/proof', [PortalController::class, 'valueFile'])->name('value-file');
+    Route::middleware('throttle:60,1')->group(function (): void {
+        Route::post('{engagement}/items/{item}', [PortalController::class, 'item'])->name('item');
+        Route::post('{engagement}/values/{value}', [PortalController::class, 'value'])->name('value');
+        Route::post('{engagement}/messages', [PortalController::class, 'message'])->name('message');
+        Route::post('{engagement}/papers', [PortalController::class, 'paper'])->name('paper');
+        Route::post('{engagement}/feedback/{feedback}', [PortalController::class, 'feedback'])->name('feedback');
+        Route::post('{engagement}/story', [PortalController::class, 'story'])->name('story');
+    });
 });
 
 Route::middleware(['auth', 'staff'])->prefix('hq')->name('hq.')->group(function (): void {
@@ -114,17 +136,20 @@ Route::middleware(['auth', 'staff'])->prefix('hq')->name('hq.')->group(function 
         Route::post('duplicates/different', [ClientController::class, 'different'])->name('duplicates.different');
         Route::post('duplicates/{id}/undo', [ClientController::class, 'undo'])->whereNumber('id')->name('duplicates.undo');
     });
-    Route::middleware('allow:billing.view')->group(function (): void {
+    Route::middleware('allow:billing.view,proposals.draft')->group(function (): void {
         Route::get('proposals', [ProposalController::class, 'index'])->name('proposals');
         Route::get('proposals/{proposal}', [ProposalController::class, 'show'])->whereNumber('proposal')->name('proposals.show');
         Route::get('proposals/{proposal}/copy', [ProposalController::class, 'pdf'])->name('proposals.pdf');
+    });
+    Route::put('proposals/{proposal}', [ProposalController::class, 'save'])->middleware('allow:proposals.edit,proposals.draft')->name('proposals.save');
+    Route::middleware('allow:billing.view')->group(function (): void {
         Route::get('invoices', [InvoiceController::class, 'index'])->name('invoices');
         Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
         Route::get('invoices/{invoice}/copy', [InvoiceController::class, 'pdf'])->name('invoices.pdf');
     });
     Route::middleware('allow:proposals.edit')->group(function (): void {
         Route::post('leads/{lead}/proposals', [ProposalController::class, 'store'])->name('proposals.store');
-        Route::put('proposals/{proposal}', [ProposalController::class, 'save'])->name('proposals.save');
+        Route::put('proposals/{proposal}/helper', [ProposalController::class, 'helper'])->name('proposals.helper');
         Route::post('proposals/{proposal}/send', [ProposalController::class, 'send'])->name('proposals.send');
         Route::post('proposals/{proposal}/reopen', [ProposalController::class, 'reopen'])->name('proposals.reopen');
         Route::post('proposals/{proposal}/reply', [ProposalController::class, 'reply'])->name('proposals.reply');
@@ -146,6 +171,33 @@ Route::middleware(['auth', 'staff'])->prefix('hq')->name('hq.')->group(function 
         Route::get('payments/{payment}/proof', [InvoiceController::class, 'proofFile'])->name('payments.file');
         Route::get('accounting', [InvoiceController::class, 'accounting'])->name('accounting');
         Route::post('accounting', [InvoiceController::class, 'accountingFile'])->name('accounting.file');
+    });
+    Route::middleware('allow:engagements.view,engagements.work')->group(function (): void {
+        Route::get('engagements', [WorkController::class, 'index'])->name('work');
+        Route::get('engagements/{engagement}', [WorkController::class, 'show'])->whereNumber('engagement')->name('work.show');
+        Route::get('engagements/{engagement}/client-view', [WorkController::class, 'preview'])->name('work.preview');
+        Route::get('engagements/{engagement}/papers/{paper}', [WorkController::class, 'file'])->name('work.file');
+        Route::get('engagements/{engagement}/values/{value}/proof', [WorkController::class, 'valueFile'])->name('work.value-file');
+    });
+    Route::middleware('allow:engagements.work')->prefix('engagements/{engagement}')->name('work.')->group(function (): void {
+        Route::put('/', [WorkController::class, 'update'])->name('update');
+        Route::post('stage', [WorkController::class, 'stage'])->name('stage');
+        Route::post('items/{item?}', [WorkController::class, 'item'])->name('item');
+        Route::put('items/{item}', [WorkController::class, 'done'])->name('done');
+        Route::delete('items/{item}', [WorkController::class, 'dropItem'])->name('item.drop');
+        Route::post('papers', [WorkController::class, 'paper'])->name('paper');
+        Route::put('papers/{paper}', [WorkController::class, 'paperStep'])->name('paper.step');
+        Route::post('values/{value?}', [WorkController::class, 'value'])->name('value');
+        Route::post('values/{value}/result', [WorkController::class, 'result'])->name('value.result');
+        Route::delete('values/{value}', [WorkController::class, 'dropValue'])->name('value.drop');
+        Route::post('messages', [WorkController::class, 'message'])->name('message');
+        Route::post('people', [WorkController::class, 'add'])->middleware('throttle:30,1')->name('people.add');
+        Route::delete('people/{member}', [WorkController::class, 'remove'])->name('people.remove');
+        Route::post('story', [WorkController::class, 'story'])->name('story');
+    });
+    Route::middleware('allow:engagements.manage')->group(function (): void {
+        Route::get('work-plans', [WorkController::class, 'templates'])->name('work.templates');
+        Route::put('work-plans/{template}', [WorkController::class, 'saveTemplate'])->name('work.templates.save');
     });
     Route::middleware('allow:leads.transfer')->group(function (): void {
         Route::get('transfer', [TransferController::class, 'index'])->name('transfer');
