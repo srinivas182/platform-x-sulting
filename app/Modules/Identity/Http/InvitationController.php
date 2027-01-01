@@ -56,7 +56,7 @@ class InvitationController
         $request->session()->regenerate();
         $request->session()->passwordConfirmed();
 
-        // Staff and partners need two-step sign-in. Clients may turn it on later.
-        return $user->refresh()->allows(Permission::HqAccess) || $user->hasRole(Role::Partner) ? to_route('two-step.setup') : redirect('/portal');
+        // Staff, partners and agents need two-step sign-in. Clients may turn it on later.
+        return $user->refresh()->allows(Permission::HqAccess) || $user->hasRole(Role::Partner) || $user->hasRole(Role::Agent) ? to_route('two-step.setup') : redirect('/portal');
     }
 }

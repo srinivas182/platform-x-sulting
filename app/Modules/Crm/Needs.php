@@ -3,9 +3,13 @@
 namespace App\Modules\Crm;
 
 use App\Models\User;
+use App\Modules\Agents\Models\Agent;
+use App\Modules\Agents\Models\Claim;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\Proposal;
+use App\Modules\Commissions\Models\Commission;
+use App\Modules\Commissions\Models\Payout;
 use App\Modules\Crm\Models\Lead;
 use App\Modules\Engagements\Access;
 use App\Modules\Engagements\Models\Engagement;
@@ -54,6 +58,19 @@ final class Needs
         }
         if ($u->allows(Permission::ReferralsReview) && ($n = Referral::query()->where('review', 'review')->count()) > 0) {
             $out[] = ['id' => 'refs', 'href' => '/hq/referrals?show=check', 'name' => $n === 1 ? 'One referral to check' : "{$n} referrals to check", 'why' => 'Something looks unusual. Allow it or refuse it.', 'tone' => 'warn'];
+        }
+        if ($u->allows(Permission::AgentsManage)) {
+            $n = Claim::query()->where('status', 'open')->count();
+            $new = Agent::query()->where('status', 'applied')->count();
+            if ($n + $new > 0) {
+                $out[] = ['id' => 'agents', 'href' => '/hq/agents', 'name' => $n > 0 ? 'An agent waits for your decision' : 'Someone applied to be an agent', 'why' => $n > 0 ? 'Decide who keeps a company we already know.' : 'Read the application.', 'tone' => 'warn'];
+            }
+        }
+        if ($u->allows(Permission::CommissionsApprove) && ($p = Payout::query()->where('status', 'ready')->where('prepared_by', '!=', $u->id)->first())) {
+            $out[] = ['id' => 'payout', 'href' => "/hq/payouts/{$p->id}", 'name' => "Payout {$p->number}", 'why' => 'It was prepared by someone else and waits for your approval.', 'tone' => 'warn'];
+        }
+        if ($u->allows(Permission::CommissionsPrepare) && ! $u->allows(Permission::CommissionsApprove) && ($n = Commission::query()->where('status', 'ready')->whereNull('held')->count()) > 0) {
+            $out[] = ['id' => 'lines', 'href' => '/hq/commissions', 'name' => $n === 1 ? 'One commission line to approve' : "{$n} commission lines to approve", 'why' => 'The waiting time is over.', 'tone' => 'info'];
         }
         if ($u->allows(Permission::BillingEdit)) {
             foreach (Payment::query()->with('invoice')->whereIn('status', ['proof', 'check'])->oldest()->limit(10)->get() as $p) {

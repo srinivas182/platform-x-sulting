@@ -114,7 +114,7 @@ class ProposalController
             'title' => 'required|string|max:160', 'revision' => 'required|integer', 'discount' => 'required|numeric|min:0|max:100|decimal:0,2', 'valid_days' => 'required|integer|min:1|max:120', 'terms' => 'required|string|max:20000',
             'content.summary' => 'required|string|max:2000', 'content.scope' => "required|{$list}", 'content.scope.*' => 'required|string|max:300', 'content.exclusions' => $list, 'content.exclusions.*' => 'required|string|max:300', 'content.assumptions' => $list, 'content.assumptions.*' => 'required|string|max:300',
             'content.timeline' => $list, 'content.timeline.*.title' => 'required|string|max:120', 'content.timeline.*.text' => 'nullable|string|max:400',
-            'content.lines' => 'required|array|min:1|max:30', 'content.lines.*.text' => 'required|string|max:200', 'content.lines.*.qty' => 'required|integer|min:1|max:999', 'content.lines.*.each' => 'required|numeric|min:0|max:100000000|decimal:0,2',
+            'content.lines' => 'required|array|min:1|max:30', 'content.lines.*.text' => 'required|string|max:200', 'content.lines.*.qty' => 'required|integer|min:1|max:999', 'content.lines.*.each' => 'required|numeric|min:0|max:100000000|decimal:0,2', 'content.lines.*.cost' => 'sometimes|boolean',
             'content.stages' => 'required|array|min:1|max:12', 'content.stages.*.label' => 'required|string|max:120', 'content.stages.*.percent' => 'required|numeric|min:0.01|max:100', 'content.stages.*.when' => ['required', Rule::in(['accept', 'later', 'date', 'monthly'])], 'content.stages.*.on' => 'nullable|required_if:content.stages.*.when,date|date_format:Y-m-d', 'content.stages.*.months' => 'required|integer|min:1|max:36',
         ], ['content.scope.required' => 'Say what is included.', 'content.*.*.required' => 'Fill this in or remove the line.', 'content.lines.*.text.required' => 'Describe this line.', 'content.timeline.*.title.required' => 'Name this step.', 'content.stages.*.label.required' => 'Name this payment.', 'content.stages.*.on.required_if' => 'Choose a date.', 'content.summary.required' => 'Write a short summary.']);
         if ($d['revision'] !== $proposal->revision) {
@@ -123,7 +123,7 @@ class ProposalController
         if (abs(array_sum(array_column($d['content']['stages'], 'percent')) - 100) > 0.001) {
             throw ValidationException::withMessages(['stages' => 'The payments must add up to 100%.']);
         }
-        $d['content']['lines'] = array_map(fn (array $l): array => ['text' => $l['text'], 'qty' => (int) $l['qty'], 'each' => (int) round($l['each'] * 100)], array_values($d['content']['lines']));
+        $d['content']['lines'] = array_map(fn (array $l): array => ['text' => $l['text'], 'qty' => (int) $l['qty'], 'each' => (int) round($l['each'] * 100), ...(empty($l['cost']) ? [] : ['cost' => true])], array_values($d['content']['lines']));
         $d['content']['stages'] = array_map(fn (array $s): array => ['label' => $s['label'], 'percent' => (float) $s['percent'], 'when' => $s['when'], 'on' => $s['when'] === 'date' ? $s['on'] : null, 'months' => $s['when'] === 'monthly' ? (int) $s['months'] : 1], array_values($d['content']['stages']));
         $d['content']['timeline'] = array_map(fn (array $s): array => ['title' => $s['title'], 'text' => (string) ($s['text'] ?? '')], array_values($d['content']['timeline'] ?? []));
         $d['content'] += ['exclusions' => [], 'assumptions' => []];

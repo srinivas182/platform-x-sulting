@@ -20,6 +20,18 @@ final class Sums
     }
 
     /**
+     * Costs we only pass on, less their part of the discount.
+     *
+     * @param  list<array<string, mixed>>  $lines
+     */
+    public static function passed(array $lines, float $discount): int
+    {
+        $sum = array_sum(array_map(fn (array $l): int => empty($l['cost']) ? 0 : (int) $l['qty'] * (int) $l['each'], $lines));
+
+        return $sum - (int) round($sum * $discount / 100);
+    }
+
+    /**
      * Shares an amount by percentages so the parts always add up to the whole, to the cent.
      *
      * @param  list<float>  $percents

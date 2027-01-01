@@ -62,10 +62,10 @@ class InvoiceController
     /** An invoice without a proposal, for example for travel or extra work. */
     public function store(Request $request, Invoicing $invoicing, Lead $lead): RedirectResponse
     {
-        $d = $request->validate(['text' => 'required|string|max:200', 'amount' => 'required|numeric|min:1|max:100000000|decimal:0,2'], ['text.required' => 'Say what it is for.']);
+        $d = $request->validate(['text' => 'required|string|max:200', 'amount' => 'required|numeric|min:1|max:100000000|decimal:0,2', 'cost' => 'boolean'], ['text.required' => 'Say what it is for.']);
         $net = (int) round($d['amount'] * 100);
         $rate = $invoicing->vatRate();
-        $i = $invoicing->draft($lead, 'other', $d['text'], [['text' => $d['text'], 'qty' => 1, 'each' => $net]], $rate, $net, (int) round($net * $rate / 100), null);
+        $i = $invoicing->draft($lead, 'other', $d['text'], [['text' => $d['text'], 'qty' => 1, 'each' => $net]], $rate, $net, (int) round($net * $rate / 100), null, null, empty($d['cost']) ? 0 : $net);
 
         return to_route('hq.invoices.show', $i);
     }

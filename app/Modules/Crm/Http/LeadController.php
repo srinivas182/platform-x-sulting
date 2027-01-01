@@ -3,6 +3,7 @@
 namespace App\Modules\Crm\Http;
 
 use App\Models\User;
+use App\Modules\Agents\Models\Agent;
 use App\Modules\Audit\Audit;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\Proposal;
@@ -59,11 +60,12 @@ class LeadController
         $p = $lead->person;
 
         return Inertia::render('hq/lead', [
-            'lead' => [...$this->card($lead), 'serviceId' => $lead->service_id, 'ownerId' => $lead->owner_id, 'why' => $lead->score_why, 'source' => Arr::except($lead->source, ['ref', 'card', 'via', 'ref_at']), 'referral' => ($r = Referral::query()->with(['link.person', 'link.user', 'card'])->where('lead_id', $lead->id)->first()) ? ['by' => $r->link->owner(), 'card' => $r->card?->name, 'review' => $r->review] : null, 'lostReason' => $lead->lost_reason, 'created' => $lead->created_at->toIso8601String(), 'call' => $call ? ['when' => $call->starts_at->toIso8601String(), 'mode' => $call->mode] : null],
+            'lead' => [...$this->card($lead), 'serviceId' => $lead->service_id, 'ownerId' => $lead->owner_id, 'agentId' => $lead->agent_id, 'agentHow' => $lead->agent_how, 'why' => $lead->score_why, 'source' => Arr::except($lead->source, ['ref', 'card', 'via', 'ref_at']), 'referral' => ($r = Referral::query()->with(['link.person', 'link.user', 'card'])->where('lead_id', $lead->id)->first()) ? ['by' => $r->link->owner(), 'card' => $r->card?->name, 'review' => $r->review] : null, 'lostReason' => $lead->lost_reason, 'created' => $lead->created_at->toIso8601String(), 'call' => $call ? ['when' => $call->starts_at->toIso8601String(), 'mode' => $call->mode] : null],
             'tasks' => $lead->activities()->where('kind', 'task')->whereNull('done_at')->orderBy('due_on')->orderBy('id')->get()->map(fn (Activity $a): array => ['id' => $a->id, 'body' => $a->body, 'due' => $a->due_on?->format('Y-m-d')]),
             'person' => ['id' => $p->id, 'name' => $p->name, 'email' => $p->email, 'phone' => $p->phone, 'job' => $p->job, 'mayMarket' => $p->may_market],
             'company' => $lead->company ? ['id' => $lead->company->id, 'name' => $lead->company->name, 'size' => $lead->company->size ? Company::SIZES[$lead->company->size] : null, 'sector' => $lead->company->sector?->name, 'public' => $lead->company->is_public_sector] : null,
             'papers' => $request->user()?->allows(Permission::BillingView) ? [...Proposal::query()->where('lead_id', $lead->id)->latest('id')->get()->map(fn (Proposal $p): array => ['href' => "/hq/proposals/{$p->id}", 'title' => $p->title, 'line' => $p->reference, 'state' => Proposal::STATUSES[$p->status], 'total' => $p->total_cents / 100])->all(), ...Invoice::query()->where('lead_id', $lead->id)->whereNotNull('number')->latest('id')->get()->map(fn (Invoice $i): array => ['href' => "/hq/invoices/{$i->id}", 'title' => $i->label, 'line' => (string) $i->number, 'state' => Invoice::STATES[$i->shown()], 'total' => $i->total_cents / 100])->all()] : null,
+            'agents' => Agent::query()->with('person')->where('status', 'active')->orWhere('id', $lead->agent_id)->get()->map(fn (Agent $a): array => ['id' => $a->id, 'name' => $a->person->name]),
             'timeline' => $timeline->for('lead_id', $lead->id), 'stages' => Lead::STAGES, 'kinds' => Activity::KINDS, 'owners' => $this->owners(), 'services' => Service::query()->orderBy('position')->get(['id', 'name']),
         ]);
     }

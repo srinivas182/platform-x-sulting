@@ -26,10 +26,15 @@ final class Files
         return ['file.max' => 'Keep files under 20 MB.', 'file.mimes' => $types, 'file.extensions' => $types, 'file.required' => 'Choose a file.'];
     }
 
+    public static function name(UploadedFile $f): string
+    {
+        return Str::limit((string) preg_replace('/[^\pL\pN ._()-]/u', '', $f->getClientOriginalName()), 120, '');
+    }
+
     /** @return array{path: string, name: string, size: int} */
     public static function keep(UploadedFile $f, int $engagement): array
     {
-        return ['path' => (string) $f->store("engagements/{$engagement}", 'local'), 'name' => Str::limit((string) preg_replace('/[^\pL\pN ._()-]/u', '', $f->getClientOriginalName()), 120, ''), 'size' => (int) $f->getSize()];
+        return ['path' => (string) $f->store("engagements/{$engagement}", 'local'), 'name' => self::name($f), 'size' => (int) $f->getSize()];
     }
 
     /** @param array{path: string, name: string, size: int}|null $file */

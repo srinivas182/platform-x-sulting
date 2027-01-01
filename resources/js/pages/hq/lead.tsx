@@ -1,5 +1,5 @@
 import { dueText, type Entry, inDays, type Lead, type Opt, Score, Timeline } from '@/components/crm';
-import { Area, Brackets, Button, cx, Dialog, Field, Select, Tag } from '@/components/ui';
+import { Area, Brackets, Button, cx, Dialog, Field, Select, Tag, Tick } from '@/components/ui';
 import HqLayout from '@/layouts/hq';
 import { day, rand, useShared } from '@/lib/shared';
 import { clock, longDay } from '@/lib/times';
@@ -9,15 +9,15 @@ import { useRef, useState } from 'react';
 import { LoseLead } from './leads';
 
 type Props = {
-    lead: Lead & { serviceId: number | null; ownerId: number | null; why: { label: string; points: number }[]; source: Record<string, string | null>; referral: { by: string; card: string | null; review: string } | null; lostReason: string | null; created: string; call: { when: string; mode: string } | null };
+    lead: Lead & { serviceId: number | null; ownerId: number | null; agentId: number | null; agentHow: 'found' | 'given' | null; why: { label: string; points: number }[]; source: Record<string, string | null>; referral: { by: string; card: string | null; review: string } | null; lostReason: string | null; created: string; call: { when: string; mode: string } | null };
     tasks: { id: number; body: string; due: string | null }[];
     person: { id: number; name: string; email: string | null; phone: string | null; job: string | null; mayMarket: boolean };
     company: { id: number; name: string; size: string | null; sector: string | null; public: boolean } | null;
     papers: { href: string; title: string; line: string; state: string; total: number }[] | null;
-    timeline: Entry[]; stages: Record<string, string>; kinds: Record<string, string>; owners: Opt[]; services: Opt[];
+    timeline: Entry[]; stages: Record<string, string>; kinds: Record<string, string>; owners: Opt[]; services: Opt[]; agents: Opt[];
 };
 
-export default function LeadPage({ lead: l, tasks, person: p, company: c, papers, timeline, stages, kinds, owners, services }: Props) {
+export default function LeadPage({ lead: l, tasks, person: p, company: c, papers, timeline, stages, kinds, owners, services, agents }: Props) {
     const { me } = useShared();
     const edit = !!me?.can.includes('leads.edit');
     const open = !['won', 'lost'].includes(l.stage);
@@ -43,7 +43,7 @@ export default function LeadPage({ lead: l, tasks, person: p, company: c, papers
                         {c && <div className="mt-4 border-t border-line pt-4"><Link href={`/hq/clients/companies/${c.id}`} className="link">{c.name}</Link><p className="text-sm text-muted">{[c.sector ?? 'Sector not known', c.size ?? 'Size not known'].join(', ')}</p>{c.public && <p className="mt-2 rounded-ctl bg-gold-wash p-3 text-sm text-gold-deep">Public sector. Nobody can earn a referral reward on this work.</p>}</div>}
                         <p className="mt-4 border-t border-line pt-4 text-sm text-muted">{p.mayMarket ? 'May receive marketing.' : 'Has not agreed to marketing. Reply about this request only.'}</p></section>
                     <section className="panel p-5 sm:p-6"><div className="flex items-center justify-between"><h2 className="text-lg">Why this score</h2><Score score={l.score} h={l.heat} /></div><ul className="mt-3 divide-y divide-line">{l.why.map((w) => <li key={w.label} className={cx('flex justify-between gap-4 py-2', !w.points && 'text-muted')}><span>{w.label}</span><b>{w.points ? `+${w.points}` : '0'}</b></li>)}</ul></section>
-                    <Details l={l} owners={owners} services={services} edit={edit} from={from} />
+                    <Details l={l} agents={agents} owners={owners} services={services} edit={edit} from={from} />
                 </div>
             </div>
             <Dialog open={lose} onClose={() => setLose(false)} title={`Mark ${p.name} as lost?`}><LoseLead id={l.id} done={() => setLose(false)} /></Dialog>
@@ -67,8 +67,8 @@ function Next({ l, tasks, edit }: { l: Props['lead']; tasks: Props['tasks']; edi
 
 function Extra({ id }: { id: number }) {
     const [open, setOpen] = useState(false);
-    const f = useForm({ text: '', amount: '' });
-    return <><button type="button" className="link mt-2 min-h-11" onClick={() => setOpen(true)}>Invoice something else</button><Dialog open={open} onClose={() => setOpen(false)} title="Invoice something else"><form className="space-y-5" onSubmit={(e) => { e.preventDefault(); f.post(`/hq/leads/${id}/invoices`); }}><Field autoFocus label="What is it for?" required maxLength={200} value={f.data.text} onChange={(e) => f.setData('text', e.target.value)} error={f.errors.text} /><Field label="Amount, excluding VAT" required before="R" inputMode="decimal" value={f.data.amount} onChange={(e) => f.setData('amount', e.target.value.replace(/[^\d.]/g, ''))} error={f.errors.amount} /><Button type="submit" busy={f.processing} className="w-full">Make the invoice</Button><p className="text-sm text-muted">You check it before it goes out.</p></form></Dialog></>;
+    const f = useForm({ text: '', amount: '', cost: false });
+    return <><button type="button" className="link mt-2 min-h-11" onClick={() => setOpen(true)}>Invoice something else</button><Dialog open={open} onClose={() => setOpen(false)} title="Invoice something else"><form className="space-y-5" onSubmit={(e) => { e.preventDefault(); f.post(`/hq/leads/${id}/invoices`); }}><Field autoFocus label="What is it for?" required maxLength={200} value={f.data.text} onChange={(e) => f.setData('text', e.target.value)} error={f.errors.text} /><Field label="Amount, excluding VAT" required before="R" inputMode="decimal" value={f.data.amount} onChange={(e) => f.setData('amount', e.target.value.replace(/[^\d.]/g, ''))} error={f.errors.amount} /><Tick checked={f.data.cost} onChange={(e) => f.setData('cost', e.target.checked)}>This is a cost we pass on, so nobody earns on it</Tick><Button type="submit" busy={f.processing} className="w-full">Make the invoice</Button><p className="text-sm text-muted">You check it before it goes out.</p></form></Dialog></>;
 }
 
 function Log({ id, kinds }: { id: number; kinds: Record<string, string> }) {
@@ -87,7 +87,7 @@ function Log({ id, kinds }: { id: number; kinds: Record<string, string> }) {
     );
 }
 
-function Details({ l, owners, services, edit, from }: { l: Props['lead']; owners: Opt[]; services: Opt[]; edit: boolean; from: string }) {
+function Details({ l, agents, owners, services, edit, from }: { l: Props['lead']; agents: Opt[]; owners: Opt[]; services: Opt[]; edit: boolean; from: string }) {
     const put = (d: Record<string, string | number | null>) => router.put(`/hq/leads/${l.id}`, d, { preserveScroll: true });
     const [value, setValue] = useState(l.value?.toString() ?? '');
     const save = () => { if (value !== (l.value?.toString() ?? '')) put({ value: value === '' ? null : Number(value) }); };
@@ -95,6 +95,7 @@ function Details({ l, owners, services, edit, from }: { l: Props['lead']; owners
     return (
         <section className="panel space-y-4 p-5 sm:p-6"><h2 className="text-lg">Details</h2>
             <Select label="Who looks after them?" value={l.ownerId ?? ''} onChange={(e) => put({ owner_id: e.target.value ? Number(e.target.value) : null })}><option value="">Nobody yet</option>{owners.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</Select>
+            {agents.length > 0 && <Select label="Agent" help={l.agentId ? (l.agentHow === 'found' ? 'They found this client.' : 'We gave them this lead.') : undefined} value={l.agentId ?? ''} onChange={(e) => router.put(`/hq/leads/${l.id}/agent`, { agent_id: e.target.value ? Number(e.target.value) : null }, { preserveScroll: true })}><option value="">No agent</option>{agents.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</Select>}
             <Select label="What do they need?" value={l.serviceId ?? ''} onChange={(e) => put({ service_id: e.target.value ? Number(e.target.value) : null })}><option value="">Not sure yet</option>{services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
             <Field label="Likely value" optional before="R" inputMode="numeric" value={value.replace(/\B(?=(\d{3})+(?!\d))/g, ',')} onChange={(e) => setValue(e.target.value.replace(/\D/g, ''))} onBlur={save} onKeyDown={(e) => e.key === 'Enter' && save()} />
             <p className="border-t border-line pt-4 text-sm text-muted">How they found us: {from}. Since {day(l.created)}. {l.stuck && <Tag tone="warn">{l.days} days in this stage</Tag>}</p>

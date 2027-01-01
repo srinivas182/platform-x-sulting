@@ -3,6 +3,7 @@
 namespace App\Modules\Crm\Models;
 
 use App\Models\User;
+use App\Modules\Agents\Models\Agent;
 use App\Modules\Booking\Models\Booking;
 use App\Modules\Catalogue\Models\Service;
 use App\Modules\Enquiries\Models\Enquiry;
@@ -24,6 +25,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon $stage_at
  * @property int|null $value_cents
  * @property int|null $owner_id
+ * @property int|null $agent_id
+ * @property 'found'|'given'|null $agent_how
  * @property int $score
  * @property list<array{label: string, points: int}> $score_why
  * @property array<string, string|null> $source
@@ -36,6 +39,7 @@ use Illuminate\Support\Carbon;
  * @property-read Company|null $company
  * @property-read Service|null $service
  * @property-read User|null $owner
+ * @property-read Agent|null $agent
  * @property-read Activity|null $next
  */
 class Lead extends Model
@@ -53,7 +57,7 @@ class Lead extends Model
 
     protected $guarded = [];
 
-    protected $attributes = ['stage' => 'new', 'company_id' => null, 'service_id' => null, 'value_cents' => null, 'owner_id' => null, 'score' => 0, 'score_why' => '[]', 'source' => '{}', 'lost_reason' => null, 'first_reply_at' => null, 'alerted_at' => null, 'escalated_at' => null];
+    protected $attributes = ['stage' => 'new', 'company_id' => null, 'service_id' => null, 'value_cents' => null, 'agent_id' => null, 'agent_how' => null, 'owner_id' => null, 'score' => 0, 'score_why' => '[]', 'source' => '{}', 'lost_reason' => null, 'first_reply_at' => null, 'alerted_at' => null, 'escalated_at' => null];
 
     protected function casts(): array
     {
@@ -87,6 +91,12 @@ class Lead extends Model
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    /** @return BelongsTo<Agent, $this> */
+    public function agent(): BelongsTo
+    {
+        return $this->belongsTo(Agent::class);
     }
 
     /** @return HasMany<Enquiry, $this> */

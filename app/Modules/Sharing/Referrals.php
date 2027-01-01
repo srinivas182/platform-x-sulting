@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sharing;
 
+use App\Modules\Agents\Models\Agent;
 use App\Modules\Checks\Models\CheckResult;
 use App\Modules\Crm\Models\Lead;
 use App\Modules\Enquiries\Models\Enquiry;
@@ -46,6 +47,11 @@ final class Referrals
             $r = Referral::query()->whereNull('lead_id')->where('link_id', $link->id)->whereHas('result', fn ($q) => $q->where('enquiry_id', $e->id)->orWhere(fn ($w) => $w->whereNull('enquiry_id')->where('source->ref_at', $e->source['ref_at'] ?? '')))->latest('id')->first() ?? $this->make($link, $e->source);
             $flags = $this->look($link, $lead, $r);
             $r->fill(['lead_id' => $lead->id, 'flags' => $flags, 'review' => $flags === [] ? 'clear' : 'review'])->save();
+            // An agent's own link brings the lead straight to them.
+            $agent = $link->person_id ? Agent::query()->where('person_id', $link->person_id)->where('status', 'active')->first() : null;
+            if ($agent && $lead->agent_id === null && $flags === []) {
+                $lead->update(['agent_id' => $agent->id, 'agent_how' => 'found']);
+            }
         });
     }
 
@@ -69,7 +75,7 @@ final class Referrals
         return $out;
     }
 
-    /** True only when nothing stands in the way. Commission in the next sprint asks this first. */
+    /** True only when nothing stands in the way. Commission uses the same rules. */
     public function mayEarn(Referral $r, Programme $programme): bool
     {
         return $programme->earns($r->link) && $this->never($r) === [] && in_array($r->review, ['clear', 'allowed'], true) && $r->declaration !== null && $r->state() === 'client';

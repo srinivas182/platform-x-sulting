@@ -37,10 +37,11 @@ final class Invoicing
         $percents = array_column($parts, 'percent');
         $nets = Sums::split($p->subtotal_cents - $p->discount_cents, $percents);
         $vats = Sums::split($p->vat_cents, $percents);
+        $costs = Sums::split(Sums::passed($p->content['lines'], $p->discount), $percents);
         $last = count($parts) - 1;
         foreach ($parts as $n => $part) {
             $kind = $last === 0 ? 'full' : ($n === $last && $part['kind'] === 'stage' ? 'final' : $part['kind']);
-            $i = $this->draft($p->lead, $kind, $part['label'], [['text' => "{$p->title}: {$part['label']}", 'qty' => 1, 'each' => $nets[$n]]], $p->vat_rate, $nets[$n], $vats[$n], $part['on'], $p->id);
+            $i = $this->draft($p->lead, $kind, $part['label'], [['text' => "{$p->title}: {$part['label']}", 'qty' => 1, 'each' => $nets[$n]]], $p->vat_rate, $nets[$n], $vats[$n], $part['on'], $p->id, $costs[$n]);
             if ($this->missing() === null && $part['on'] !== null && $part['on'] <= now('Africa/Johannesburg')->format('Y-m-d')) {
                 $this->issue($i);
             }
@@ -48,9 +49,9 @@ final class Invoicing
     }
 
     /** @param list<array{text: string, qty: int, each: int}> $lines */
-    public function draft(Lead $lead, string $kind, string $label, array $lines, float $rate, int $net, int $vat, ?string $on, ?int $proposal = null): Invoice
+    public function draft(Lead $lead, string $kind, string $label, array $lines, float $rate, int $net, int $vat, ?string $on, ?int $proposal = null, int $passed = 0): Invoice
     {
-        return Invoice::create(['token' => Str::random(40), 'lead_id' => $lead->id, 'proposal_id' => $proposal, 'kind' => $kind, 'label' => $label, 'lines' => $lines, 'vat_rate' => $rate, 'net_cents' => $net, 'vat_cents' => $vat, 'total_cents' => $net + $vat, 'balance_cents' => $net + $vat, 'send_on' => $on]);
+        return Invoice::create(['token' => Str::random(40), 'lead_id' => $lead->id, 'proposal_id' => $proposal, 'kind' => $kind, 'label' => $label, 'lines' => $lines, 'vat_rate' => $rate, 'net_cents' => $net, 'vat_cents' => $vat, 'total_cents' => $net + $vat, 'passed_cents' => min($passed, $net), 'balance_cents' => $net + $vat, 'send_on' => $on]);
     }
 
     public function vatRate(): float
