@@ -1,11 +1,15 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Catalogue\Models\Sector;
+use App\Modules\Catalogue\Models\Service;
 use App\Modules\Identity\Models\Invitation;
 use App\Modules\Identity\Role;
 use App\Modules\Identity\Services\InvitePerson;
 use App\Modules\Settings\Models\SettingValue;
 use App\Modules\Settings\Settings;
+use App\Modules\Website\Blocks;
+use App\Modules\Website\Models\Page;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Str;
 
@@ -36,3 +40,19 @@ Artisan::command('hq:first-admin {name} {email}', function (string $name, string
 
     return 0;
 })->purpose('Create a link for the first administrator');
+
+/** Loads the starting services, sectors and draft pages. Safe to run again: it never overwrites your changes. */
+Artisan::command('site:install', function (): int {
+    foreach (require database_path('content/services.php') as $n => $row) {
+        Service::query()->firstOrCreate(['code' => $row['code']], [...$row, 'position' => $n + 1]);
+    }
+    foreach (require database_path('content/sectors.php') as $n => $row) {
+        Sector::query()->firstOrCreate(['slug' => $row['slug']], [...$row, 'position' => $n + 1, 'is_public' => empty($row['content']['hidden'])]);
+    }
+    foreach (require database_path('content/pages.php') as [$slug, $name, $title, $description, $blocks]) {
+        Page::query()->firstOrCreate(['slug' => $slug], ['name' => $name, 'title' => $title, 'description' => $description, 'blocks' => Blocks::clean($blocks)]);
+    }
+    $this->info(Service::query()->count().' services, '.Sector::query()->count().' sectors and '.Page::query()->count().' pages are ready.');
+
+    return 0;
+})->purpose('Load the starting services, sectors and draft pages');

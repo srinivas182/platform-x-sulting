@@ -4,12 +4,16 @@ namespace App\Http\Middleware;
 
 use App\Models\User;
 use App\Modules\Settings\Settings;
+use App\Modules\Website\Models\Page;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
     protected $rootView = 'app';
+
+    /** Only public pages need to be readable without JavaScript. */
+    protected $withoutSsr = ['hq', 'hq/*', 'login', 'two-*', 'invitation/*', 'user/*', 'forgot-password', 'reset-password/*'];
 
     /** @return array<string, mixed> */
     public function share(Request $request): array
@@ -20,6 +24,7 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::share($request),
+            'pages' => fn (): array => $request->is('hq', 'hq/*') ? [] : Page::query()->whereHas('versions', fn ($q) => $q->where('live_from', '<=', now()))->pluck('slug')->all(),
             'brand' => $settings->brand(),
             'me' => $user ? ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'can' => $user->permissionNames(), 'twoStep' => $user->two_factor_confirmed_at !== null] : null,
             'flash' => ['success' => fn () => $request->session()->get('success'), 'error' => fn () => $request->session()->get('error'), 'at' => now()->getTimestampMs()],
