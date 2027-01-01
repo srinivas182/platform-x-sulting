@@ -3,11 +3,13 @@
 namespace App\Modules\Hq;
 
 use App\Models\User;
+use App\Modules\Catalogue\Models\Service;
 use App\Modules\Identity\Permission;
 use App\Modules\Identity\Role;
 use App\Modules\Integrations\Connection;
 use App\Modules\Integrations\Provider;
 use App\Modules\Settings\Settings;
+use App\Modules\Website\Models\Page;
 
 /** What still stands between the company and launch, worked out from real records. */
 final class LaunchChecklist
@@ -33,6 +35,22 @@ final class LaunchChecklist
 
         $on = Connection::query()->where('status', 'on')->count();
         $add(Permission::IntegrationsManage, 'connect', 'Connect your outside services', 'Start with email, so invitations and reports can be delivered.', $on, count(Provider::cases()), '/hq/integrations', 'Connect');
+
+        $services = Service::query()->with('partner')->get();
+        $live = $services->whereNotNull('live_at')->count();
+        $noLead = $services->whereNull('lead_name')->count();
+        $add(Permission::CatalogueEdit, 'services', 'Put your services live', $noLead ? "{$noLead} still need a named lead." : 'Finish the open checks on each service.', $live, max($services->count(), 1), '/hq/services', 'Open services');
+
+        $pages = Page::query()->with('versions')->get();
+        $up = $pages->filter(fn (Page $p): bool => $p->versions->contains(fn ($v): bool => ! $v->live_from->isFuture()))->count();
+        $waiting = $pages->whereNotNull('review_asked_at');
+        $first = $waiting->first();
+        $add(Permission::ContentPublish, 'pages', 'Check and publish your website pages', $first ? "{$first->name} is waiting for your review." : 'Read each page, change what you need, then publish.', $up, max($pages->count(), 1), '/hq/website', 'Open website');
+
+        // A page someone is waiting on comes before everything else.
+        if ($first) {
+            usort($steps, fn (array $a, array $b): int => ($b['id'] === 'pages') <=> ($a['id'] === 'pages'));
+        }
 
         return $steps;
     }

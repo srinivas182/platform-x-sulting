@@ -1,16 +1,34 @@
 <?php
 
 use App\Modules\Audit\HistoryController;
+use App\Modules\Catalogue\Http\CatalogueController;
+use App\Modules\Enquiries\Http\EnquiryController;
+use App\Modules\Enquiries\Http\RememberSource;
 use App\Modules\Hq\TodayController;
 use App\Modules\Identity\Http\InvitationController;
 use App\Modules\Identity\Http\PeopleController;
 use App\Modules\Identity\Http\TwoStepController;
 use App\Modules\Integrations\Http\IntegrationController;
 use App\Modules\Settings\Http\SettingsController;
+use App\Modules\Website\Http\LibraryController;
+use App\Modules\Website\Http\PageController;
+use App\Modules\Website\Http\SiteController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::redirect('/', '/login')->name('home');
+Route::middleware(RememberSource::class)->group(function (): void {
+    Route::get('/', [SiteController::class, 'page'])->name('home');
+    Route::get('services', [SiteController::class, 'services']);
+    Route::get('services/{slug}', [SiteController::class, 'service']);
+    Route::get('sectors', [SiteController::class, 'sectors']);
+    Route::get('sectors/{slug}', [SiteController::class, 'sector']);
+    Route::get('insights', [SiteController::class, 'insights']);
+    Route::get('insights/{slug}', [SiteController::class, 'article']);
+    Route::get('contact', [SiteController::class, 'contact']);
+});
+Route::post('enquiry', [EnquiryController::class, 'store'])->middleware('throttle:forms');
+Route::get('sitemap.xml', [SiteController::class, 'sitemap']);
+Route::get('robots.txt', [SiteController::class, 'robots']);
 
 Route::middleware(['guest', 'throttle:20,1'])->group(function (): void {
     Route::get('invitation/{token}', [InvitationController::class, 'show'])->name('invitation.show');
@@ -37,6 +55,39 @@ Route::middleware(['auth', 'staff'])->prefix('hq')->name('hq.')->group(function 
         Route::delete('invitations/{invitation}', [PeopleController::class, 'withdraw'])->name('invitations.withdraw');
     });
 
+    Route::get('enquiries', [EnquiryController::class, 'index'])->middleware('allow:leads.view')->name('enquiries');
+    Route::put('enquiries/{enquiry}', [EnquiryController::class, 'update'])->middleware('allow:leads.edit')->name('enquiries.update');
+
+    Route::middleware('allow:content.view')->group(function (): void {
+        Route::get('website', [PageController::class, 'index'])->name('website');
+        Route::get('website/{page}/preview', [PageController::class, 'preview'])->name('website.preview');
+        Route::get('library', [LibraryController::class, 'index'])->name('library');
+    });
+    Route::middleware('allow:content.edit')->group(function (): void {
+        Route::post('website', [PageController::class, 'create'])->name('website.create');
+        Route::get('website/{page}', [PageController::class, 'edit'])->name('website.edit');
+        Route::put('website/{page}', [PageController::class, 'save'])->name('website.save');
+        Route::post('website/{page}/review', [PageController::class, 'askReview'])->name('website.review');
+        Route::post('website/{page}/restore/{version}', [PageController::class, 'restore'])->name('website.restore');
+        Route::post('library', [LibraryController::class, 'create'])->name('library.create');
+        Route::get('library/{article}', [LibraryController::class, 'edit'])->name('library.edit');
+        Route::put('library/{article}', [LibraryController::class, 'update'])->name('library.update');
+    });
+    Route::middleware('allow:content.publish')->group(function (): void {
+        Route::post('website/{page}/publish', [PageController::class, 'publish'])->name('website.publish');
+        Route::delete('website/{page}/schedule', [PageController::class, 'unschedule'])->name('website.unschedule');
+        Route::delete('website/{page}', [PageController::class, 'destroy'])->name('website.destroy');
+        Route::post('library/{article}/publish', [LibraryController::class, 'publish'])->name('library.publish');
+        Route::post('library/{article}/unpublish', [LibraryController::class, 'unpublish'])->name('library.unpublish');
+    });
+    Route::get('services', [CatalogueController::class, 'index'])->middleware('allow:catalogue.view')->name('services');
+    Route::middleware('allow:catalogue.edit')->group(function (): void {
+        Route::put('services/{service}', [CatalogueController::class, 'update'])->name('services.update');
+        Route::post('services/{service}/live', [CatalogueController::class, 'live'])->name('services.live');
+        Route::post('partners', [CatalogueController::class, 'savePartner'])->name('partners.create');
+        Route::put('partners/{partner}', [CatalogueController::class, 'savePartner'])->name('partners.update');
+    });
+
     Route::get('settings', [SettingsController::class, 'index'])->middleware('allow:settings.view')->name('settings');
     Route::put('settings/{key}', [SettingsController::class, 'update'])->middleware('allow:settings.edit')->name('settings.update');
 
@@ -52,3 +103,6 @@ Route::middleware(['auth', 'staff'])->prefix('hq')->name('hq.')->group(function 
         Route::get('history/export', [HistoryController::class, 'export'])->middleware('throttle:10,1')->name('history.export');
     });
 });
+
+// Pages made in HQ. Last, so they can never take the address of something above.
+Route::get('{slug}', [SiteController::class, 'page'])->where('slug', '(?!home$)[a-z0-9-]+')->middleware(RememberSource::class)->name('site.page');
