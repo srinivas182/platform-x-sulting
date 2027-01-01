@@ -7,6 +7,7 @@ use App\Modules\Crm\Models\Activity;
 use App\Modules\Crm\Models\Company;
 use App\Modules\Crm\Models\Lead;
 use App\Modules\Crm\Models\Person;
+use App\Modules\Enquiries\Http\EnquiryController;
 use App\Modules\Enquiries\Models\Enquiry;
 use Illuminate\Support\Str;
 
@@ -25,6 +26,10 @@ final class Intake
         }
         if ($e->may_market && ! $person->may_market && $person->email === mb_strtolower($e->email)) {
             $person->update(['may_market' => true, 'permission_note' => "Ticked the box on the website on {$e->created_at->timezone('Africa/Johannesburg')->format('j F Y')}: “{$e->consent_text}”"]);
+        }
+        // WhatsApp is its own yes, and only for the number they gave with it.
+        if ($e->may_whatsapp && ! $person->may_whatsapp && $e->phone && $person->phone_key === Keys::phone($e->phone)) {
+            $person->update(['may_whatsapp' => true, 'whatsapp_note' => "Ticked the box on the website on {$e->created_at->timezone('Africa/Johannesburg')->format('j F Y')}: “".EnquiryController::WHATSAPP.'”']);
         }
         // The same need stays one lead. A new need becomes a new one.
         $lead = Lead::query()->open()->where('person_id', $person->id)->where(fn ($q) => $q->where('service_id', $e->service_id)->orWhereNull('service_id')->when($e->service_id === null, fn ($w) => $w->orWhereNotNull('service_id')))->latest('id')->first();

@@ -26,7 +26,7 @@ export default function ResultPage({ result: r, token, claimed, emailed, check, 
 function Claim({ token, claimed, emailed, name }: { token: string; claimed: boolean; emailed: boolean; name: string }) {
     const pages = (usePage().props.pages ?? []) as string[];
     const canBook = usePage().props.canBook as boolean;
-    const f = useForm({ name: '', email: '', company: '', phone: '', call: false, may_market: false, website: '' });
+    const f = useForm({ name: '', email: '', company: '', phone: '', call: false, may_market: false, may_whatsapp: false, website: '' });
     if (claimed) return <div role="status" className="border-[1.5px] border-navy p-6"><h2 className="text-xl">Your report is ready</h2><p className="mt-2 mb-5">{emailed ? 'We are also emailing you a copy.' : 'Keep a copy for your next meeting.'}</p><a className="btn btn-main w-full" href={`/results/${token}/report.pdf`}><Download size={19} aria-hidden />Download the PDF<span className="sr-only"> of your {name}</span></a>{canBook && <div className="mt-6 border-t border-line pt-5"><h3 className="text-base">Want someone to talk you through it?</h3><p className="mt-1 mb-4 text-muted">A free 30-minute call. We will have your result ready.</p><ButtonLink kind="line" href={`/book?r=${token}`} className="w-full">Choose a time</ButtonLink></div>}</div>;
     return (
         <form className="relative space-y-5 border-[1.5px] border-navy p-5 sm:p-6" onSubmit={(e) => { e.preventDefault(); f.post(`/results/${token}`, { preserveScroll: true }); }}>
@@ -34,7 +34,7 @@ function Claim({ token, claimed, emailed, name }: { token: string; claimed: bool
             <Field label="Your name" required autoComplete="name" value={f.data.name} onChange={(e) => f.setData('name', e.target.value)} error={f.errors.name} />
             <Field label="Email" type="email" required autoComplete="email" value={f.data.email} onChange={(e) => f.setData('email', e.target.value)} error={f.errors.email} />
             <Field label="Company" optional autoComplete="organization" value={f.data.company} onChange={(e) => f.setData('company', e.target.value)} error={f.errors.company} />
-            <div><Tick checked={f.data.call} onChange={(e) => f.setData('call', e.target.checked)}>I would like someone to talk me through it</Tick><Tick checked={f.data.may_market} onChange={(e) => f.setData('may_market', e.target.checked)}>Send me useful tips and news by email. I can stop at any time.</Tick></div>
+            <div><Tick checked={f.data.call} onChange={(e) => f.setData('call', e.target.checked)}>I would like someone to talk me through it</Tick><Tick checked={f.data.may_market} onChange={(e) => f.setData('may_market', e.target.checked)}>Send me useful tips and news by email. I can stop at any time.</Tick>{f.data.phone.trim() && <Tick checked={f.data.may_whatsapp} onChange={(e) => f.setData('may_whatsapp', e.target.checked)}>You may also send me tips and news on WhatsApp. I can stop at any time.</Tick>}</div>
             {f.data.call && <Field label="Phone" optional type="tel" autoComplete="tel" value={f.data.phone} onChange={(e) => f.setData('phone', e.target.value)} error={f.errors.phone} />}
             <div className="absolute -left-[9999px]" aria-hidden><label>Leave this empty<input tabIndex={-1} autoComplete="off" value={f.data.website} onChange={(e) => f.setData('website', e.target.value)} /></label></div>
             <Button type="submit" busy={f.processing} className="w-full">Get my report</Button>

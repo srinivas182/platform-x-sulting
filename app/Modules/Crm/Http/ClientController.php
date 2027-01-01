@@ -61,7 +61,7 @@ class ClientController
         $person->load(['company', 'leads.service', 'leads.person', 'leads.owner']);
 
         return Inertia::render('hq/person', [
-            'person' => [...$person->only(['id', 'name', 'email', 'other_emails', 'phone', 'job', 'may_market', 'permission_note']), 'company' => $person->company?->only(['id', 'name'])],
+            'person' => [...$person->only(['id', 'name', 'email', 'other_emails', 'phone', 'job', 'may_market', 'permission_note', 'may_whatsapp', 'whatsapp_note']), 'company' => $person->company?->only(['id', 'name'])],
             'leads' => $this->leads($person->leads), 'timeline' => $timeline->for('person_id', $person->id),
         ]);
     }
@@ -82,7 +82,7 @@ class ClientController
 
     public function savePerson(Request $request, Person $person): RedirectResponse
     {
-        $d = $request->validate(['name' => 'required|string|max:120', 'email' => ['nullable', 'email', 'max:190', Rule::unique('people', 'email')->ignore($person->id)->whereNull('merged_into_id')], 'phone' => 'nullable|string|max:40|regex:/^[0-9 +()\-]{7,}$/', 'job' => 'nullable|string|max:120', 'company' => 'nullable|string|max:160', 'stop' => 'boolean'], ['email.unique' => 'Someone else already has this email. Merge the two records instead.', 'phone.regex' => 'Use numbers only, for example 082 123 4567.']);
+        $d = $request->validate(['name' => 'required|string|max:120', 'email' => ['nullable', 'email', 'max:190', Rule::unique('people', 'email')->ignore($person->id)->whereNull('merged_into_id')], 'phone' => 'nullable|string|max:40|regex:/^[0-9 +()\-]{7,}$/', 'job' => 'nullable|string|max:120', 'company' => 'nullable|string|max:160', 'stop' => 'boolean', 'stop_whatsapp' => 'boolean'], ['email.unique' => 'Someone else already has this email. Merge the two records instead.', 'phone.regex' => 'Use numbers only, for example 082 123 4567.']);
         $name = trim($d['company'] ?? '');
         $company = $name === '' ? null : (Company::query()->current()->where('name_key', Keys::company($name))->first() ?? Company::create(['name' => $name]));
         $person->fill([...collect($d)->only(['name', 'email', 'phone', 'job'])->all(), 'company_id' => $company?->id]);
@@ -94,7 +94,10 @@ class ClientController
         if ($person->isDirty('email') && $person->may_market) {
             $person->fill(['may_market' => false, 'permission_note' => 'The email changed, so permission must be asked again.']);
         }
-        $changes = Audit::diff($person, ['name' => 'Name', 'email' => 'Email', 'may_market' => 'May receive marketing']);
+        if ((! empty($d['stop_whatsapp']) || $person->phone_key !== Keys::phone($person->phone)) && $person->may_whatsapp) {
+            $person->fill(['may_whatsapp' => false, 'whatsapp_note' => ! empty($d['stop_whatsapp']) ? 'Asked us to stop on '.now('Africa/Johannesburg')->format('j F Y').'.' : 'The number changed, so permission must be asked again.']);
+        }
+        $changes = Audit::diff($person, ['name' => 'Name', 'email' => 'Email', 'may_market' => 'May receive marketing', 'may_whatsapp' => 'May receive WhatsApp']);
         $moved = $person->isDirty('company_id');
         $person->save();
         if ($moved) {

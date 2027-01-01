@@ -11,6 +11,7 @@ use App\Modules\Booking\BookingMail;
 use App\Modules\Booking\CalendarReader;
 use App\Modules\Booking\Models\Booking;
 use App\Modules\Booking\Models\Host;
+use App\Modules\Campaigns\Sender;
 use App\Modules\Catalogue\Models\Sector;
 use App\Modules\Catalogue\Models\Service;
 use App\Modules\Checks\Definition;
@@ -30,6 +31,7 @@ use App\Modules\Settings\Settings;
 use App\Modules\Sharing\Models\Card;
 use App\Modules\Website\Blocks;
 use App\Modules\Website\Models\Page;
+use App\Modules\Workflows\Runner;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -172,3 +174,12 @@ Artisan::command('commissions:daily', function (Review $review): int {
     return 0;
 })->purpose('Open commission for approval and catch missed payments');
 Schedule::command('commissions:daily')->hourly()->withoutOverlapping();
+
+/** Sends what is planned and takes workflows further. */
+Artisan::command('messages:tick', function (Sender $sender, Runner $runner): int {
+    $sender->tick();
+    $runner->tick();
+
+    return 0;
+})->purpose('Start planned campaigns and continue workflows');
+Schedule::command('messages:tick')->everyMinute()->withoutOverlapping();

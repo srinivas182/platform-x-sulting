@@ -277,7 +277,7 @@ test('the hours estimate is a plain multiplication', function () {
 test('no screen replaces the signed-in person with its own data', function () {
     $this->artisan('site:install');
     $this->actingAs(staff());
-    foreach (['/hq', '/hq/meetings', '/hq/meeting-times', '/hq/leads', '/hq/clients', '/hq/clients?tab=people', '/hq/duplicates', '/hq/transfer', '/hq/proposals', '/hq/proposal-templates', '/hq/invoices', '/hq/engagements', '/hq/work-plans', '/hq/share', '/hq/referrals', '/hq/share-terms', '/hq/agents', '/hq/commissions', '/hq/payouts', '/hq/accounting', '/hq/checks', '/hq/checks/1', '/hq/services', '/hq/library', '/hq/website', '/hq/people', '/hq/settings', '/hq/integrations', '/hq/history'] as $url) {
+    foreach (['/hq', '/hq/meetings', '/hq/meeting-times', '/hq/leads', '/hq/clients', '/hq/clients?tab=people', '/hq/duplicates', '/hq/transfer', '/hq/proposals', '/hq/proposal-templates', '/hq/invoices', '/hq/engagements', '/hq/work-plans', '/hq/share', '/hq/referrals', '/hq/share-terms', '/hq/agents', '/hq/campaigns', '/hq/workflows', '/hq/commissions', '/hq/payouts', '/hq/accounting', '/hq/checks', '/hq/checks/1', '/hq/services', '/hq/library', '/hq/website', '/hq/people', '/hq/settings', '/hq/integrations', '/hq/history'] as $url) {
         $check = str_replace('/1', '/'.Check::query()->value('id'), $url);
         $this->get($check)->assertOk()->assertInertia(fn (Assert $p) => $p->has('me.can')->has('brand.name'));
     }

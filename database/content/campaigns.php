@@ -1,0 +1,27 @@
+<?php
+
+/* Drafts to start from. They ask one question, make no promise and name no client. A person checks each one. */
+$end = "It takes a few minutes. You see your result straight away, and nobody calls unless you ask.\n\n{us}";
+
+return [
+    'general' => [
+        ['id' => 'launch', 'group' => 'For everyone', 'name' => 'Our new website is open', 'goal' => 'check', 'audience' => ['who' => 'all'], 'subject' => 'Which problem costs {company} the most?', 'subject_b' => 'Eleven free checks for business owners', 'body' => "Hi {name},\n\nOur new website is open. It starts with a question: what is costing your business the most right now?\n\nPick the problem that sounds like yours, and answer a few questions. {$end}", 'button' => 'Choose a free check', 'link' => '/checks'],
+        ['id' => 'quiet', 'group' => 'Follow up', 'name' => 'People we have not spoken to', 'goal' => 'call', 'audience' => ['who' => 'quiet'], 'subject' => 'Is this still on your list, {name}?', 'subject_b' => null, 'body' => "Hi {name},\n\nA while ago you told us about a problem in your business. Did it go away, or is it still on your list?\n\nIf it is still there, choose a time for a free 30-minute call. If it is solved, we are glad.\n\n{us}", 'button' => 'Choose a time', 'link' => '/book'],
+        ['id' => 'clients', 'group' => 'Follow up', 'name' => 'Clients: what is next?', 'goal' => 'check', 'audience' => ['who' => 'clients'], 'subject' => 'What should we look at next?', 'subject_b' => null, 'body' => "Hi {name},\n\nThank you for working with us. Fixing one thing often shows the next one.\n\nEach of our free checks looks at one part of a business. {$end}", 'button' => 'See the free checks', 'link' => '/checks'],
+        ['id' => 'lost', 'group' => 'Follow up', 'name' => 'Leads we lost', 'goal' => 'check', 'audience' => ['who' => 'lost'], 'subject' => 'A short check, and no sales talk', 'subject_b' => null, 'body' => "Hi {name},\n\nThe time was not right when we last spoke. That is fine.\n\nIf you want a second look at your numbers by yourself, our checks are free. {$end}", 'button' => 'Choose a free check', 'link' => '/checks'],
+    ],
+    'services' => [
+        'S01' => ['subject' => 'Where is your profit leaking?', 'subject_b' => 'Busy, but the bank balance does not move?', 'body' => "Hi {name},\n\nMany businesses are busy and still do not make enough. Often the price is old, the cost is guessed, or discounts go out without a rule.\n\nOur Profit Leak Finder looks at all three. {$end}"],
+        'S02' => ['subject' => 'Do your people know where {company} is going?', 'subject_b' => null, 'body' => "Hi {name},\n\nA plan in the owner’s head is not a plan the team can follow.\n\nThis check shows how clear your direction is, and what to sort out first. {$end}"],
+        'S03' => ['subject' => 'Should you build that new product?', 'subject_b' => null, 'body' => "Hi {name},\n\nA new product costs money long before it earns any.\n\nThis check asks who will pay, how much, and what could go wrong. {$end}"],
+        'S04' => ['subject' => 'Is your project late, or just quiet?', 'subject_b' => 'What is your project not telling you?', 'body' => "Hi {name},\n\nProjects rarely fail in one day. Small signs come first: a date that moves, a cost nobody explains, a meeting that gets cancelled.\n\nOur Project Health Check looks for those signs. {$end}"],
+        'S05' => ['subject' => 'Could you prove your claim today?', 'subject_b' => null, 'body' => "Hi {name},\n\nA claim is as strong as its records.\n\nThis check shows how ready your records are. It is not legal advice, and a qualified person does any claims work. {$end}"],
+        'S06' => ['subject' => 'When did you last compare your suppliers?', 'subject_b' => null, 'body' => "Hi {name},\n\nPrices creep up one invoice at a time.\n\nThis check shows how well you control what you buy and from whom. {$end}"],
+        'S07' => ['subject' => 'What does your team still type twice?', 'subject_b' => null, 'body' => "Hi {name},\n\nNot every task needs new software. Some do, and some need to stop.\n\nThis check helps you choose what to automate first. {$end}"],
+        'S08' => ['subject' => 'Which machine would hurt most if it stopped?', 'subject_b' => null, 'body' => "Hi {name},\n\nA breakdown is most expensive on the day you cannot afford it.\n\nThis check shows how well you look after the things your business runs on. {$end}"],
+        'S09' => ['subject' => 'What would a funder ask you first?', 'subject_b' => null, 'body' => "Hi {name},\n\nFunders ask for the same few things again and again.\n\nThis check shows what you have ready and what is missing. It cannot tell you whether a funder will say yes. {$end}"],
+        'S10' => ['subject' => 'Could {company} run for a month without you?', 'subject_b' => null, 'body' => "Hi {name},\n\nIf every decision waits for you, the business can only grow as fast as your day.\n\nThis check shows where it depends on you most. {$end}"],
+        'S11' => ['subject' => 'Do you know what your contracts say?', 'subject_b' => null, 'body' => "Hi {name},\n\nMost people read a contract again only when something goes wrong.\n\nThis check shows where you may be open to risk. It is not legal advice. A qualified partner does any legal work. {$end}"],
+    ],
+    'sector' => "Hi {name},\n\nWe help business owners in {sector} with profit, projects, costs and funding.\n\nWhich of these keeps you busy at night? Choose it, and answer a few questions. {$end}",
+];
