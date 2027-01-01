@@ -54,6 +54,14 @@ jobs:
       - name: Make a backup
         working-directory: deploy
         run: ./backup.sh && docker compose exec -T db ls -R /backup/full
+      - name: A broken version goes back by itself
+        working-directory: deploy
+        run: |
+          printf 'FROM platform:check\nRUN rm bootstrap/ssr/ssr.js\n' | docker build -q -t platform:broken -
+          docker compose stop offsite clamav >/dev/null 2>&1 || true
+          if ./release.sh platform:broken; then echo 'The broken version was accepted'; exit 1; fi
+          grep -qx 'IMAGE=platform:check' .env
+          curl -fsS http://localhost/contact | grep -q '<h1'
       - if: failure()
         working-directory: deploy
         run: docker compose ps -a; docker compose logs --tail 60

@@ -35,6 +35,7 @@ services:
     volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, certificates:/data]
     networks: [inside]
     depends_on: [web]
+    healthcheck: { test: ["CMD", "wget", "-qO/dev/null", "http://localhost:2019/config/"], interval: 10s, timeout: 5s, retries: 6, start_period: 5s }
 
   web:
     <<: *app
@@ -58,7 +59,7 @@ services:
   renderer:
     <<: *app
     command: ["node", "bootstrap/ssr/ssr.js"]
-    healthcheck: { disable: true }
+    healthcheck: { test: ["CMD", "node", "-e", "fetch('http://localhost:13714/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"], interval: 10s, timeout: 5s, retries: 6, start_period: 10s }
 
   db:
     image: postgres:16
