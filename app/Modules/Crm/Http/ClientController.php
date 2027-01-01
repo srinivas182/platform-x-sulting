@@ -11,6 +11,7 @@ use App\Modules\Crm\Models\Company;
 use App\Modules\Crm\Models\Lead;
 use App\Modules\Crm\Models\Person;
 use App\Modules\Crm\Timeline;
+use App\Modules\Privacy\Models\PermissionEvent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -62,6 +63,7 @@ class ClientController
 
         return Inertia::render('hq/person', [
             'person' => [...$person->only(['id', 'name', 'email', 'other_emails', 'phone', 'job', 'may_market', 'permission_note', 'may_whatsapp', 'whatsapp_note']), 'company' => $person->company?->only(['id', 'name'])],
+            'permissions' => PermissionEvent::query()->where('person_id', $person->id)->latest('id')->limit(20)->get()->map(fn (PermissionEvent $e): array => ['id' => $e->id, 'channel' => $e->channel, 'given' => $e->given, 'note' => $e->note, 'by' => $e->by_name, 'when' => $e->created_at->toIso8601String()]),
             'leads' => $this->leads($person->leads), 'timeline' => $timeline->for('person_id', $person->id),
         ]);
     }

@@ -39,7 +39,10 @@ final class Ledger
             Audit::record('Money', 'received', "{$money} received for {$invoice->number}, by ".mb_strtolower(Payment::METHODS[$now->method]), $now, money: true);
             DB::afterCommit(function () use ($now, $invoice): void {
                 event(new MoneyCleared($now->id));
-                rescue(fn () => Mail::to($invoice->bill_to['email'] ?? '')->queue(new BillingMail('receipt', $invoice->id, $now->id)));
+                // Someone we know only by phone gets no email.
+                if ($to = $invoice->bill_to['email'] ?? null) {
+                    rescue(fn () => Mail::to($to)->queue(new BillingMail('receipt', $invoice->id, $now->id)));
+                }
             });
 
             return true;

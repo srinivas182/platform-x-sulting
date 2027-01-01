@@ -15,7 +15,7 @@ export default function Settings({ settings }: { settings: Setting[] }) {
     const waiting = settings.filter((s) => s.sample).length;
     return (
         <HqLayout title="Settings" lead="Changes start today or on a date you choose. Work already done keeps the terms it had.">
-            {['Company', 'Proposals and invoices', 'Share and Earn'].map((group) => (
+            {[...new Set(settings.map((s) => s.group))].map((group) => (
                 <section key={group} className="mb-8" aria-labelledby={group}>
                     <div className="mb-3 flex flex-wrap items-center gap-3"><h2 id={group} className="text-xl">{group}</h2>{group === 'Share and Earn' && waiting > 0 && <Tag tone="warn">{waiting} waiting for approval</Tag>}</div>
                     <div className={group !== 'Share and Earn' ? '' : 'grid items-start gap-6 xl:grid-cols-[1.7fr_1fr]'}>

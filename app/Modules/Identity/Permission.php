@@ -48,6 +48,8 @@ enum Permission: string
     case SettingsView = 'settings.view';
     case SettingsEdit = 'settings.edit';
     case IntegrationsManage = 'integrations.manage';
+    case PrivacyManage = 'privacy.manage';
+    case HealthView = 'health.view';
     case HistoryView = 'history.view';
     case HistoryMoney = 'history.money';
 
@@ -97,6 +99,8 @@ enum Permission: string
             self::SettingsView => 'See business settings',
             self::SettingsEdit => 'Change and approve business settings',
             self::IntegrationsManage => 'Connect outside services',
+            self::PrivacyManage => 'Answer requests about personal information',
+            self::HealthView => 'See system health and download all data',
             self::HistoryView => 'See all history',
             self::HistoryMoney => 'See money history',
         };

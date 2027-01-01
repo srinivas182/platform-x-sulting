@@ -2,6 +2,7 @@
 
 namespace App\Modules\Engagements;
 
+use App\Modules\Files\Clean;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -12,10 +13,10 @@ final class Files
 {
     private const string TYPES = 'pdf,doc,docx,xls,xlsx,csv,ppt,pptx,txt,jpg,jpeg,png';
 
-    /** @return list<string> */
+    /** @return list<mixed> */
     public static function rules(bool $required = false): array
     {
-        return [$required ? 'required' : 'nullable', 'file', 'max:20480', 'mimes:'.self::TYPES, 'extensions:'.self::TYPES];
+        return [$required ? 'required' : 'nullable', 'file', 'max:20480', 'mimes:'.self::TYPES, 'extensions:'.self::TYPES, new Clean];
     }
 
     /** @return array<string, string> */

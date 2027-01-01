@@ -45,7 +45,7 @@ final class CardImage
         $top = $size === 'story' ? 250 : $pad;
         $foot = $size === 'story' ? $h - 300 : $h - $pad;
 
-        $logo = imagecreatefrompng(public_path(ltrim((string) config($k['logo']), '/')));
+        $logo = imagecreatefrompng(public_path(ltrim(str_replace('.webp', '.png', (string) config($k['logo'])), '/')));
         if ($logo === false) {
             throw new RuntimeException('The logo could not be read.');
         }

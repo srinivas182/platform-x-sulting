@@ -54,9 +54,10 @@ class ReportController
     {
         $d = $this->may($request, $key);
         $p = Period::of($request->string('period')->value());
-        $rows = $this->numbers->rows($key, $p);
+        $v = $this->numbers->value($key, $p);
+        $rows = $this->numbers->rows($key, $p, 500);
 
-        return Inertia::render('hq/report', ['number' => ['key' => $key, 'label' => $d['label'], 'unit' => $d['unit'], 'how' => $d['how'], 'now' => ! empty($d['now']), 'add' => $d['add'] ?? 'sum', 'value' => Numbers::sum($d['add'] ?? 'sum', $rows)], 'rows' => array_slice($rows, 0, 500), 'n' => count($rows), 'period' => $p->id, 'text' => $p->text(), 'back' => $request->string('view')->value()]);
+        return Inertia::render('hq/report', ['number' => ['key' => $key, 'label' => $d['label'], 'unit' => $d['unit'], 'how' => $d['how'], 'now' => ! empty($d['now']), 'add' => $d['add'] ?? 'sum', 'value' => $v['value']], 'rows' => array_slice($rows, 0, 500), 'n' => $v['n'], 'period' => $p->id, 'text' => $p->text(), 'back' => $request->string('view')->value()]);
     }
 
     /** One number with its records, or a whole report, for a spreadsheet. */

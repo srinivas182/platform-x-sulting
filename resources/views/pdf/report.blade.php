@@ -17,6 +17,7 @@ table{width:100%;border-collapse:collapse}td{vertical-align:top}
 </style></head><body>
 <div class="foot">{{ $brand }} | {{ $email }} | {{ $when }}, scoring version {{ $version }}</div>
 <div class="top"><img src="{{ public_path('brand/logo-on-dark.png') }}" style="height:12mm" alt="{{ $brand }}"><div style="height:5mm"></div><h1>{{ $check->name }}</h1><p style="margin:2mm 0 0">Your result, in plain words</p></div>
+@if($sample)<div style="background:#fff2cf;color:#765000;padding:3mm 18mm;font-weight:600">A sample. The company and every answer are invented.</div>@endif
 <div class="in" style="padding-top:6mm">
 <table><tr>
 <td style="width:58mm"><div style="font-size:46pt;font-weight:600;color:#0c172b;line-height:1">{{ $r['score'] }}</div><div class="muted">out of 100</div>

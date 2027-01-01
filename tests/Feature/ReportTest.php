@@ -117,7 +117,7 @@ test('every number on every report opens its own records, and they add up to it'
     foreach (Numbers::VIEWS as $view => $keys) {
         $this->get("/hq/reports?view={$view}&period=90")->assertOk()->assertInertia(fn (Assert $p) => $p->has('numbers', count($keys)));
         foreach ($keys as $k) {
-            $this->get("/hq/reports/{$k}?period=90&view={$view}")->assertOk()->assertInertia(fn (Assert $p) => $p->where('number.value', fn ($v) => (float) $v === (float) number($k, '90')));
+            $this->get("/hq/reports/{$k}?period=90&view={$view}")->assertOk()->assertInertia(fn (Assert $p) => $p->where('number.value', fn ($v) => (float) $v === (float) Numbers::sum(Numbers::all()[$k]['add'] ?? 'sum', app(Numbers::class)->rows($k, Period::of('90')))));
         }
     }
     expect(array_diff(array_keys(Numbers::all()), array_merge(...array_values(Numbers::VIEWS))))->toBe([]);
@@ -204,4 +204,27 @@ test('a report goes by email on its day, only while the person may see it', func
     Mail::assertQueued(ReportMailer::class, 1);
     Mail::assertQueued(ReportMailer::class, fn ($m) => $m->hasTo($f->email) && str_contains($m->render(), 'totals only') && count($m->attachments()) === 1);
     expect(ReportMail::query()->sole()->next_on->format('Y-m-d'))->toBe('2027-08-01')->and(substr(app(ReportPaper::class)->make('finance', Period::of('before')), 0, 4))->toBe('%PDF');
+});
+
+test('the quick sums in the database give exactly what the records add up to', function () {
+    mt_srand(3);
+    for ($n = 0; $n < 40; $n++) {
+        $at = now()->subDays(mt_rand(0, 70));
+        $l = buyer("Company {$n}", ['stage' => ['new', 'won', 'lost'][$n % 3], 'stage_at' => $at, 'value_cents' => $n % 4 ? mt_rand(1, 999999) : null, 'created_at' => $at, 'first_reply_at' => $n % 2 ? $at->copy()->addMinutes(mt_rand(1, 3000)) : null]);
+        $i = takes($l, mt_rand(1, 9000), $at->toDateString(), $n % 5 !== 0);
+        $n % 5 && $n % 7 === 1 && app(Ledger::class)->refund($i, mt_rand(1, 100), $at, 'bank', 'x');
+        $e = Engagement::create(['reference' => "X-{$n}", 'lead_id' => $l->id, 'title' => 'x', 'stage_at' => now()]);
+        DB::table('work_costs')->insert(['engagement_id' => $e->id, 'text' => 'x', 'cents' => mt_rand(1, 9999), 'spent_on' => $at->toDateString(), 'by_name' => 'x', 'created_at' => now(), 'updated_at' => now()]);
+    }
+    $quick = 0;
+    foreach (Numbers::all() as $key => $d) {
+        foreach (['30', '90', 'before'] as $period) {
+            $rows = app(Numbers::class)->rows($key, Period::of($period));
+            if (($q = app(Numbers::class)->quick($key, Period::of($period))) !== null) {
+                expect($q)->toBe([Numbers::sum($d['add'] ?? 'sum', $rows), count($rows)], $key);
+                $quick++;
+            }
+        }
+    }
+    expect($quick)->toBe(36)->and(array_sum(array_column(app(Numbers::class)->compare('service', Period::of('90')), 'income')))->toBe(number('income', '90'));
 });

@@ -18,6 +18,7 @@ use App\Modules\Website\SiteData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -71,6 +72,14 @@ class CheckController
         ]);
 
         return to_route('result', $r->token);
+    }
+
+    public function sample(string $slug, Report $report): HttpResponse
+    {
+        $v = $this->live($slug)->version ?? abort(404);
+        $pdf = Cache::remember("sample:{$v->id}:".now()->format('Y-m-d'), now()->addDay(), fn (): string => base64_encode($report->sample($v)));
+
+        return response((string) base64_decode($pdf), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => "inline; filename=\"sample-{$slug}.pdf\""]);
     }
 
     /** Counts how many people reach each question. Nothing about the person is stored. */

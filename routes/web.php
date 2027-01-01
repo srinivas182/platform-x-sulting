@@ -24,12 +24,16 @@ use App\Modules\Engagements\Http\PortalController;
 use App\Modules\Engagements\Http\WorkController;
 use App\Modules\Enquiries\Http\EnquiryController;
 use App\Modules\Enquiries\Http\RememberSource;
+use App\Modules\Health\Http\HealthController;
+use App\Modules\Hq\GuideController;
 use App\Modules\Hq\TodayController;
 use App\Modules\Identity\Http\InvitationController;
 use App\Modules\Identity\Http\PeopleController;
 use App\Modules\Identity\Http\TwoStepController;
 use App\Modules\Integrations\Http\IntegrationController;
 use App\Modules\Messaging\Http\MessageController;
+use App\Modules\Privacy\Http\AskController;
+use App\Modules\Privacy\Http\PrivacyController;
 use App\Modules\Reports\Http\ReportController;
 use App\Modules\Settings\Http\SettingsController;
 use App\Modules\Sharing\CardImage;
@@ -68,6 +72,7 @@ Route::post('agents/apply', [AgentController::class, 'applied'])->middleware('th
 Route::get('refer/join', [ShareController::class, 'join']);
 Route::post('refer/join', [ShareController::class, 'ask'])->middleware('throttle:forms');
 Route::post('enquiry', [EnquiryController::class, 'store'])->middleware('throttle:forms');
+Route::get('checks/{slug}/sample.pdf', [CheckController::class, 'sample'])->middleware('throttle:checks');
 Route::post('checks/{slug}', [CheckController::class, 'finish'])->middleware('throttle:checks');
 Route::post('checks/{slug}/reached', [CheckController::class, 'reached'])->middleware('throttle:steps');
 Route::post('results/{token}', [CheckController::class, 'claim'])->middleware('throttle:forms');
@@ -99,6 +104,13 @@ Route::post('stop/{token}', [MessageController::class, 'stop'])->where('token', 
 Route::get('webhooks/whatsapp', [MessageController::class, 'hello'])->middleware('throttle:30,1');
 Route::post('webhooks/whatsapp', [MessageController::class, 'notice'])->middleware('throttle:600,1');
 Route::post('webhooks/paystack', [ClientBillingController::class, 'notice'])->middleware('throttle:120,1');
+Route::get('privacy-request', [AskController::class, 'show']);
+Route::post('privacy-request', [AskController::class, 'store'])->middleware('throttle:forms');
+Route::middleware('throttle:30,1')->where(['token' => '[A-Za-z0-9]{48}'])->group(function (): void {
+    Route::get('privacy-request/{token}', [AskController::class, 'status']);
+    Route::post('privacy-request/{token}', [AskController::class, 'confirm']);
+    Route::get('privacy-request/{token}/copy.{type}', [AskController::class, 'copy'])->whereIn('type', ['pdf', 'json']);
+});
 Route::get('sitemap.xml', [SiteController::class, 'sitemap']);
 Route::get('robots.txt', [SiteController::class, 'robots']);
 
@@ -118,6 +130,7 @@ Route::middleware(['auth', 'password.confirm'])->group(function (): void {
 Route::middleware(['auth', 'guest.portal'])->prefix('portal')->name('portal.')->group(function (): void {
     Route::get('/', [PortalController::class, 'index'])->name('home');
     Route::get('account', fn () => Inertia::render('portal/account'))->name('account');
+    Route::get('guide', [GuideController::class, 'guest'])->name('guide');
     Route::middleware('role:client,affiliate,agent')->group(function (): void {
         Route::get('earnings', [EarningsController::class, 'show'])->name('earnings');
         Route::post('earnings/bank', [EarningsController::class, 'payee'])->middleware('throttle:10,1')->name('earnings.bank');
@@ -326,6 +339,22 @@ Route::middleware(['auth', 'staff'])->prefix('hq')->name('hq.')->group(function 
         Route::put('reports/mail', [ReportController::class, 'mail'])->name('reports.mail');
         Route::get('reports/{key}', [ReportController::class, 'show'])->name('reports.show');
     });
+    Route::middleware('allow:privacy.manage')->group(function (): void {
+        Route::get('privacy', [PrivacyController::class, 'index'])->name('privacy');
+        Route::post('privacy', [PrivacyController::class, 'store'])->name('privacy.store');
+        Route::get('privacy/{ask}', [PrivacyController::class, 'show'])->whereNumber('ask')->name('privacy.show');
+        Route::get('privacy/{ask}/copy.{type}', [PrivacyController::class, 'copy'])->whereNumber('ask')->whereIn('type', ['pdf', 'json'])->name('privacy.copy');
+        Route::post('privacy/{ask}/finish', [PrivacyController::class, 'finish'])->whereNumber('ask')->name('privacy.finish');
+        Route::post('privacy/{ask}/erase', [PrivacyController::class, 'erase'])->whereNumber('ask')->middleware('throttle:10,1')->name('privacy.erase');
+    });
+    Route::middleware('allow:health.view')->prefix('health')->name('health')->group(function (): void {
+        Route::get('/', [HealthController::class, 'index']);
+        Route::post('failed/{id}', [HealthController::class, 'again'])->whereUuid('id')->name('.again');
+        Route::delete('failed/{id}', [HealthController::class, 'drop'])->whereUuid('id')->name('.drop');
+        Route::post('export', [HealthController::class, 'export'])->middleware('throttle:5,1')->name('.export');
+        Route::get('export', [HealthController::class, 'download'])->name('.download');
+    });
+    Route::get('guide', [GuideController::class, 'staff'])->middleware('allow:hq.access')->name('guide');
     Route::post('costs', [ReportController::class, 'cost'])->middleware('allow:billing.edit')->name('costs');
     Route::middleware('allow:campaigns.view')->group(function (): void {
         Route::get('campaigns', [CampaignController::class, 'index'])->name('campaigns');

@@ -2,13 +2,14 @@ import { type Entry, Timeline } from '@/components/crm';
 import { LeadRows, type Row } from '@/components/crm-leads';
 import { Button, Field, Tag, Tick } from '@/components/ui';
 import HqLayout from '@/layouts/hq';
-import { useShared } from '@/lib/shared';
+import { dayTime, useShared } from '@/lib/shared';
 import { Link, useForm, usePage } from '@inertiajs/react';
 
-type Props = { person: { id: number; name: string; email: string | null; other_emails: string[]; phone: string | null; job: string | null; may_market: boolean; permission_note: string | null; may_whatsapp: boolean; whatsapp_note: string | null; company: { id: number; name: string } | null }; leads: Row[]; timeline: Entry[] };
+type Props = { person: { id: number; name: string; email: string | null; other_emails: string[]; phone: string | null; job: string | null; may_market: boolean; permission_note: string | null; may_whatsapp: boolean; whatsapp_note: string | null; company: { id: number; name: string } | null }; permissions: { id: number; channel: string; given: boolean; note: string | null; by: string; when: string }[]; leads: Row[]; timeline: Entry[] };
 
-export default function Person({ person: p, leads, timeline }: Props) {
-    const edit = !!useShared().me?.can.includes('leads.edit');
+export default function Person({ person: p, permissions, leads, timeline }: Props) {
+    const can = useShared().me?.can ?? [];
+    const edit = can.includes('leads.edit');
     const f = useForm({ name: p.name, email: p.email ?? '', phone: p.phone ?? '', job: p.job ?? '', company: p.company?.name ?? '', stop: false, stop_whatsapp: false });
     return (
         <HqLayout title={p.name} lead={<><Link href="/hq/clients?tab=people" className="link">Clients</Link>{p.company && <>. <Link href={`/hq/clients/companies/${p.company.id}`} className="link">{p.company.name}</Link></>}</>}>
@@ -22,7 +23,7 @@ export default function Person({ person: p, leads, timeline }: Props) {
                     <Field label="Company" optional value={f.data.company} onChange={(e) => f.setData('company', e.target.value)} error={f.errors.company} />
                     <div className="border-t border-line pt-4">{p.may_market ? <Tag tone="good">May receive marketing</Tag> : <Tag>No marketing</Tag>}<p className="mt-2 text-sm text-muted">{p.permission_note ?? 'They have not agreed to marketing. Only they can, on the website.'}</p>{p.may_market && <Tick checked={f.data.stop} onChange={(e) => f.setData('stop', e.target.checked)}>They asked us to stop</Tick>}</div>
                     <div className="border-t border-line pt-4">{p.may_whatsapp ? <Tag tone="good">May receive WhatsApp</Tag> : <Tag>No WhatsApp</Tag>}<p className="mt-2 text-sm text-muted">{p.whatsapp_note ?? 'They have not agreed to WhatsApp messages from us.'}</p>{p.may_whatsapp && <Tick checked={f.data.stop_whatsapp} onChange={(e) => f.setData('stop_whatsapp', e.target.checked)}>They asked us to stop WhatsApp</Tick>}</div>
-                    {edit && <Button type="submit" busy={f.processing} disabled={!f.isDirty} className="w-full">{f.isDirty ? 'Save' : 'Saved'}</Button>}</fieldset></form>{edit && p.email && <Invite id={p.id} ok={p.may_market} />}</div>
+                    {edit && <Button type="submit" busy={f.processing} disabled={!f.isDirty} className="w-full">{f.isDirty ? 'Save' : 'Saved'}</Button>}</fieldset></form>{edit && p.email && <Invite id={p.id} ok={p.may_market} />}{permissions.length > 0 && <section className="panel p-5 sm:p-6"><h2 className="mb-3 text-lg">Record of permission</h2><ol className="divide-y divide-line">{permissions.map((e) => <li key={e.id} className="py-3"><b>{e.given ? 'Yes' : 'No'} to {e.channel === 'email' ? 'marketing email' : 'WhatsApp'}</b><span className="block text-sm text-muted">{dayTime(e.when)}, by {e.by}</span>{e.note && <span className="block text-sm">{e.note}</span>}</li>)}</ol></section>}{can.includes('privacy.manage') && <section className="panel p-5 sm:p-6"><h2 className="text-lg">Their information</h2><p className="mt-1 mb-3 text-muted">Did they ask to see, correct or delete it?</p><Link className="btn btn-line btn-sm" href={`/hq/privacy?new=1&person=${p.id}&name=${encodeURIComponent(p.name)}`}>Start a request</Link></section>}</div>
             </div>
         </HqLayout>
     );

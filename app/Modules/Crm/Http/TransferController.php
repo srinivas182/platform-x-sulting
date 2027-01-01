@@ -6,6 +6,7 @@ use App\Modules\Audit\Audit;
 use App\Modules\Crm\Intake;
 use App\Modules\Crm\Models\Lead;
 use App\Modules\Crm\Models\Person;
+use App\Modules\Privacy\Eraser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -64,7 +65,8 @@ class TransferController
         $made = DB::transaction(function () use ($rows, $intake, $d): int {
             $n = 0;
             foreach ($rows as $r) {
-                if ($r['email'] && Person::query()->withEmail($r['email'])->exists()) {
+                // Someone who asked us to delete them does not come back through a list.
+                if ($r['email'] && (Person::query()->withEmail($r['email'])->exists() || Eraser::erased($r['email']))) {
                     continue;
                 }
                 // Being on a list is not permission, so nobody imported can receive marketing.

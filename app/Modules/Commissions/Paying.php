@@ -53,7 +53,7 @@ final class Paying
             $cents = (int) $lines->sum('amount_cents');
             $p = $payees->get($id);
             $out[] = ['person' => (int) $id, 'name' => $lines->firstOrFail()->person->name, 'cents' => $cents, 'payee' => $p, 'stop' => match (true) {
-                $cents <= 0 => 'A refund is being taken off first.', $cents < $this->minimum() => 'Below the smallest payout. It carries over.', $p === null => 'They have not given bank details yet.', $p->status === 'refused' => 'Their bank details were not accepted.', $p->status !== 'ok' => 'Their bank details must be checked.', default => null
+                $cents <= 0 => 'A refund is being taken off first.', $cents < $this->minimum() => 'Below the smallest payout. It carries over.', $p === null => 'They have not given bank details yet.', $p->status === 'refused' => 'Their bank details were not accepted.', $p->status !== 'ok' => 'Their bank details must be checked.', $p->waits() !== null => "New bank details. We can pay from {$p->waits()}.", default => null
             }];
         }
         usort($out, fn (array $a, array $b): int => $b['cents'] <=> $a['cents']);
@@ -95,7 +95,7 @@ final class Paying
             // Bank details may have changed since it was prepared. Never pay an old account.
             foreach ($now->items()->get() as $i) {
                 $payee = Payee::query()->where('person_id', $i->person_id)->first();
-                if ($payee?->status !== 'ok' || $payee->account !== $i->bank['account'] || $payee->branch !== $i->bank['branch']) {
+                if ($payee?->status !== 'ok' || $payee->waits() !== null || $payee->account !== $i->bank['account'] || $payee->branch !== $i->bank['branch']) {
                     throw ValidationException::withMessages(['payout' => 'Someone’s bank details changed after this was prepared. Cancel it and prepare it again.']);
                 }
             }

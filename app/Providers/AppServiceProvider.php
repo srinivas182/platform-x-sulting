@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\User;
 use App\Modules\Agents\Models\Agent;
+use App\Modules\Audit\Audit;
 use App\Modules\Billing\Events\MoneyCleared;
 use App\Modules\Billing\Events\MoneyReturned;
 use App\Modules\Billing\Events\ProposalAccepted;
@@ -20,18 +21,25 @@ use App\Modules\Engagements\Delivery;
 use App\Modules\Engagements\Guests;
 use App\Modules\Engagements\Models\Engagement;
 use App\Modules\Enquiries\Models\Enquiry;
+use App\Modules\Health\Trouble;
 use App\Modules\Identity\PersonJoined;
 use App\Modules\Integrations\Connection;
 use App\Modules\Messaging\MailStory;
+use App\Modules\Privacy\Models\PermissionEvent;
 use App\Modules\Settings\Settings;
 use App\Modules\Sharing\Models\Link;
 use App\Modules\Sharing\Referrals;
 use App\Modules\Workflows\Fire;
+use Illuminate\Auth\Events\Failed;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Events\DiagnosingHealth;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
@@ -48,9 +56,27 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Model::shouldBeStrict(! $this->app->isProduction());
+        // Without this, everyone behind the front server would look like one visitor and share one limit.
+        TrustProxies::at(array_values(array_filter(array_map(trim(...), explode(',', (string) config('app.trusted_proxies'))))));
+        Person::created(fn (Person $p) => PermissionEvent::watch($p, true));
+        Person::updated(fn (Person $p) => PermissionEvent::watch($p, false));
+        Event::listen(DiagnosingHealth::class, function (): void {
+            DB::select('select 1');
+            Cache::store()->get('beat:queue');
+        });
+        Event::listen(Failed::class, function (Failed $e): void {
+            $key = 'wrong:'.sha1(mb_strtolower((string) ($e->credentials['email'] ?? '')));
+            Cache::add($key, 0, now()->addHour());
+            if (Cache::increment($key) === 10) {
+                Trouble::note('signin', 'Ten wrong passwords for one account in an hour');
+                Audit::record('Sign-in', 'many tries', 'Someone tried ten wrong passwords for '.($e->user instanceof User ? $e->user->name : 'an address we do not know'));
+            }
+        });
         Password::defaults(fn () => $this->app->isProduction() ? Password::min(12)->uncompromised() : Password::min(12));
         if ($this->app->isProduction()) {
             URL::forceScheme('https');
+            // Links in emails always use our own address, whatever a request claims.
+            URL::useOrigin((string) config('app.url'));
         }
         RateLimiter::for('checks', fn (Request $r) => Limit::perMinute(10)->by($r->ip()));
         RateLimiter::for('steps', fn (Request $r) => Limit::perMinute(60)->by($r->ip()));

@@ -28,3 +28,32 @@ jobs:
       - run: composer check
       - run: composer audit
       - run: npm audit --audit-level=high
+  # Builds the real image and starts everything once, so a broken release is found here and not on the server.
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -q -f docker/Dockerfile -t platform:check .
+      - name: Start everything
+        working-directory: deploy
+        run: |
+          cp .env.example .env
+          sed -i "s|^IMAGE=.*|IMAGE=platform:check|; s|^SITE=.*|SITE=http://localhost|; s|^APP_URL=.*|APP_URL=http://localhost|; s|^DB_PASSWORD=.*|DB_PASSWORD=only-for-this-check|; s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" .env
+          docker compose stop offsite clamav || true
+          docker compose up -d --wait db redis
+          docker compose exec -T --user root db sh -c 'mkdir -p /backup/full /backup/changes && chown postgres /backup /backup/full /backup/changes'
+          docker compose run --rm -T web php artisan migrate --force
+          docker compose up -d --wait --wait-timeout 180 front web worker clock renderer
+          docker compose exec -T web php artisan site:install
+      - name: Open pages
+        run: |
+          curl -fsS http://localhost/up >/dev/null
+          curl -fsS http://localhost/contact | grep -q '<h1'
+          curl -fsSI -H 'Accept-Encoding: br, gzip' http://localhost/contact | grep -i '^content-encoding'
+      - name: Make a backup
+        working-directory: deploy
+        run: ./backup.sh && docker compose exec -T db ls -R /backup/full
+      - if: failure()
+        working-directory: deploy
+        run: docker compose ps -a; docker compose logs --tail 60

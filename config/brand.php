@@ -9,6 +9,6 @@ return [
     'name' => env('BRAND_NAME', 'Xsulting'),
     'slogan' => 'yOUR Problems, yOUR Solutions',
     'email' => env('BRAND_EMAIL', 'hello@xsulting.com'),
-    'logo_on_dark' => '/brand/logo-on-dark.png',
-    'logo_on_light' => '/brand/logo-on-light.png',
+    'logo_on_dark' => '/brand/logo-on-dark.webp',
+    'logo_on_light' => '/brand/logo-on-light.webp',
 ];

@@ -16,6 +16,7 @@ use App\Modules\Crm\Models\Company;
 use App\Modules\Crm\Models\Lead;
 use App\Modules\Crm\Models\Person;
 use App\Modules\Crm\Timeline;
+use App\Modules\Files\Clean;
 use App\Modules\Identity\Permission;
 use App\Modules\Sharing\Models\Referral;
 use Illuminate\Database\Eloquent\Builder;
@@ -170,7 +171,7 @@ class LeadController
 
     public function upload(Request $request, Lead $lead): RedirectResponse
     {
-        $request->validate(['file' => ['required', 'file', 'max:10240', 'mimes:'.implode(',', self::FILES), 'extensions:'.implode(',', self::FILES)]], ['file.max' => 'Keep files under 10 MB.', 'file.mimes' => 'Use a PDF, Word, Excel, PowerPoint, text or picture file.', 'file.extensions' => 'Use a PDF, Word, Excel, PowerPoint, text or picture file.']);
+        $request->validate(['file' => ['required', 'file', 'max:10240', 'mimes:'.implode(',', self::FILES), 'extensions:'.implode(',', self::FILES), new Clean]], ['file.max' => 'Keep files under 10 MB.', 'file.mimes' => 'Use a PDF, Word, Excel, PowerPoint, text or picture file.', 'file.extensions' => 'Use a PDF, Word, Excel, PowerPoint, text or picture file.']);
         $file = $request->file('file');
         abort_if(! $file instanceof UploadedFile, 422);
         $path = $file->store("leads/{$lead->id}", 'local');
